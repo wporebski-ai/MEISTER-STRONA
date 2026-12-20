@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   AlertCircle,
+  AlertTriangle,
   CheckCircle2,
   Download,
   ExternalLink,
@@ -34,8 +35,12 @@ export function BetaAndDownloadSection() {
     status: 'pending' | 'approved' | 'unconfigured' | 'error';
     message: string;
   } | null>(null);
+  const [accessAcknowledged, setAccessAcknowledged] = useState(false);
+  const [accessWarningPulse, setAccessWarningPulse] = useState(false);
 
   const emailRef = useRef<HTMLInputElement | null>(null);
+  const acknowledgeRef = useRef<HTMLInputElement | null>(null);
+  const pulseTimerRef = useRef<number | null>(null);
   const announcerRef = useRef<HTMLDivElement | null>(null);
   const announceTimerRef = useRef<number | null>(null);
 
@@ -47,8 +52,19 @@ export function BetaAndDownloadSection() {
     return () => {
       active = false;
       if (announceTimerRef.current) window.clearTimeout(announceTimerRef.current);
+      if (pulseTimerRef.current) window.clearTimeout(pulseTimerRef.current);
     };
   }, []);
+
+  /** Blocks the download until the visitor confirms they understand the Gmail approval rule. */
+  const handleDownloadClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (accessAcknowledged) return;
+    e.preventDefault();
+    setAccessWarningPulse(true);
+    acknowledgeRef.current?.focus();
+    if (pulseTimerRef.current) window.clearTimeout(pulseTimerRef.current);
+    pulseTimerRef.current = window.setTimeout(() => setAccessWarningPulse(false), 2600);
+  };
 
   const syncEmailValidity = (announce: boolean) => {
     const el = emailRef.current;
@@ -248,7 +264,7 @@ export function BetaAndDownloadSection() {
             </div>
 
             <p className="text-sm text-[#94A3B8] leading-relaxed">
-              Ten link zawsze pobiera najnowszą wersję <strong className="text-[#F8FAFC]">meister.apk</strong>. Po wydaniu aktualizacji świeża wersja pojawia się tu automatycznie.
+              Link zawsze pobiera najnowszą wersję <strong className="text-[#F8FAFC]">meister.apk</strong>. Aplikacja działa jednak <strong className="text-[#F8FAFC]">tylko dla zatwierdzonych testerów</strong>.
             </p>
 
             {release?.available && (
@@ -269,10 +285,48 @@ export function BetaAndDownloadSection() {
               </div>
             )}
 
-            <ol className="text-xs sm:text-[13px] text-[#94A3B8] space-y-2 list-decimal list-inside bg-[#13151A]/75 border border-[#2E3340]/80 rounded-2xl p-4">
-              <li>Pobierz i zainstaluj plik <strong className="text-[#F8FAFC]">meister.apk</strong> na Androidzie.</li>
-              <li>Zaloguj się kontem Google zapisanym na listę testów.</li>
-              <li>Potwierdź 5 krótkich zgód na ekranie startowym i gotowe.</li>
+            <ol className="text-xs sm:text-[13px] text-[#94A3B8] space-y-2">
+              <li className="flex gap-2.5 rounded-2xl bg-[#13151A]/75 border border-[#2E3340]/80 px-4 py-3">
+                <span className="font-mono font-bold text-[#FF9F1C]">1.</span>
+                <span>
+                  Zapisz swój Gmail w formularzu obok i poczekaj na <strong className="text-[#F8FAFC]">zatwierdzenie</strong>.
+                </span>
+              </li>
+              <li
+                className={`rounded-2xl border-2 px-4 py-3.5 space-y-2.5 transition-colors ${
+                  accessAcknowledged
+                    ? 'bg-[#FF9F1C]/8 border-[#FF9F1C]/45'
+                    : 'bg-[#FF9F1C]/14 border-[#FF9F1C]'
+                } ${accessWarningPulse ? 'spotlight-ring' : ''}`}
+              >
+                <p className="flex gap-2.5 text-[13px] sm:text-sm text-[#FDE68A]">
+                  <AlertTriangle className="w-5 h-5 text-[#FF9F1C] shrink-0" aria-hidden="true" />
+                  <span>
+                    <strong className="text-[#F8FAFC]">Ważne:</strong> bez zatwierdzonego adresu Gmail aplikacja
+                    się zainstaluje, ale <strong className="text-[#F8FAFC]">nic nie zrobi</strong> — po zalogowaniu
+                    zobaczysz tylko ekran „czekasz na dostęp”.
+                  </span>
+                </p>
+                <label className="flex items-center gap-2.5 cursor-pointer text-[13px] font-semibold text-[#F8FAFC] pl-7">
+                  <input
+                    ref={acknowledgeRef}
+                    type="checkbox"
+                    checked={accessAcknowledged}
+                    onChange={(e) => {
+                      setAccessAcknowledged(e.target.checked);
+                      if (e.target.checked) setAccessWarningPulse(false);
+                    }}
+                    className="meister-branded-control w-5 h-5 shrink-0 cursor-pointer"
+                  />
+                  <span>Rozumiem — mój Gmail jest już zatwierdzony</span>
+                </label>
+              </li>
+              <li className="flex gap-2.5 rounded-2xl bg-[#13151A]/75 border border-[#2E3340]/80 px-4 py-3">
+                <span className="font-mono font-bold text-[#FF9F1C]">3.</span>
+                <span>
+                  Zainstaluj, zaloguj się <strong className="text-[#F8FAFC]">tym samym kontem Google</strong> i potwierdź 5 krótkich zgód.
+                </span>
+              </li>
             </ol>
           </div>
 
@@ -282,10 +336,18 @@ export function BetaAndDownloadSection() {
                 href={release.downloadUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full min-h-[52px] px-5 rounded-2xl bg-[#252932] border border-[#FF9F1C]/65 hover:bg-[#FF9F1C]/15 text-[#FDE68A] text-sm sm:text-base font-extrabold inline-flex items-center justify-center gap-2 transition-colors"
+                onClick={handleDownloadClick}
+                aria-disabled={!accessAcknowledged}
+                className={`w-full min-h-[52px] px-5 rounded-2xl border text-sm sm:text-base font-extrabold inline-flex items-center justify-center gap-2 transition-colors ${
+                  accessAcknowledged
+                    ? 'bg-[#252932] border-[#FF9F1C]/65 hover:bg-[#FF9F1C]/15 text-[#FDE68A]'
+                    : 'bg-[#13151A] border-[#2E3340] text-[#94A3B8] cursor-not-allowed'
+                }`}
               >
                 <Download className="w-4 h-4 shrink-0 text-[#FF9F1C]" aria-hidden="true" />
-                <span>Pobierz meister.apk</span>
+                <span>
+                  {accessAcknowledged ? 'Pobierz meister.apk' : 'Zaznacz najpierw „Rozumiem” wyżej'}
+                </span>
               </a>
             ) : (
               <div
