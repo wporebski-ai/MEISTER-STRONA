@@ -1,6 +1,6 @@
 # MEISTER-STRONA — interaktywna pokazówka na Vercel
 
-Samodzielna strona aplikacji **Meister** (paleta **02 · Industrialny Bursztyn & Czerń**). Zero zużycia AI na stronie: dwugłosowy auto-film z 6 scenkami (12 statycznych nagrań WAV), symulator telefonu 1:1, pobieranie zawsze najnowszego `meister.apk` i 1-polowy zapis na testy Beta (do Firebase Firestore przez serwer Meistra).
+Samodzielna strona aplikacji **Meister** (paleta **02 · Industrialny Bursztyn & Czerń**). Zero zużycia AI na stronie i zero kluczy Firebase w przeglądarce: dwugłosowy auto-film z 6 scenkami (12 statycznych nagrań WAV), symulator telefonu 1:1, pobieranie zawsze najnowszego `meister.apk` i prosty formularz zapisu na testy Beta (z limitem 2 zgłoszeń dziennie na IP i listą odrzuconych w Panelu Właściciela).
 
 ## Uruchomienie lokalne
 
@@ -14,12 +14,9 @@ npm run dev
 | Nazwa | Typ | Wartość |
 | --- | --- | --- |
 | `MEISTER_API_URL` | **Secret** | adres serwera Meistra na Cloud Run, np. `https://....run.app` (bez `/` na końcu) |
-| `VITE_FIREBASE_API_KEY` | Config | klucz web Firebase (`apiKey` z `firebase-applet-config.json` aplikacji) — nigdy nie wpisuj go do kodu |
 | `VITE_GITHUB_RELEASE_REPO` | Config (opcjonalnie) | `wporebski-ai/MEISTER-STRONA` |
 
-Formularz wymaga **logowania kontem Google** (Firebase Auth ładowany dopiero po kliknięciu). Strona wysyła token Google na `/api/beta-waitlist` (funkcja [api/beta-waitlist.ts](api/beta-waitlist.ts)), a ta przekazuje go do Cloud Run — serwer Meistra sam bierze z tokenu adres e-mail, więc zmyślonych adresów nie da się wysłać. Adres Cloud Run nie pojawia się w przeglądarce ani w repozytorium. Po zmianie zmiennej zrób **Redeploy**.
-
-> Jednorazowo: w konsoli Firebase → **Authentication → Settings → Authorized domains** dodaj `meister-strona.vercel.app`.
+Formularz wysyła zgłoszenie na `/api/beta-waitlist` (funkcja [api/beta-waitlist.ts](api/beta-waitlist.ts)), a ta przekazuje je do Cloud Run z bezpiecznym skrótem IP odwiedzającego (limit 2 zgłoszeń dziennie na IP). Adres Cloud Run nie pojawia się w przeglądarce ani w repozytorium.
 
 ## Automatyczna publikacja najnowszego `meister.apk`
 

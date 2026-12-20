@@ -8,6 +8,7 @@ import { DEMO_SCENARIOS } from '../data/scenariosData.ts';
 import {
   buildPermanentApkUrl,
   buildWaitlistNote,
+  isValidWaitlistEmail,
 } from './releaseAndWaitlistApi.ts';
 import { buildVisemeTimelineFromText } from './visemeSimulator.ts';
 
@@ -126,7 +127,9 @@ test('buildVisemeTimelineFromText creates valid sequence ending in closed mouth'
   assert.equal(frames[frames.length - 1]?.mouthLevel, 0);
 });
 
-test('waitlist note builder and permanent APK URL builder', () => {
+test('waitlist email, note builder and permanent APK URL builder', () => {
+  assert.equal(isValidWaitlistEmail('marek.budowa@gmail.com'), true);
+  assert.equal(isValidWaitlistEmail('zly-email'), false);
   assert.equal(buildWaitlistNote('firma', '  kostka   i ogrody '), 'Do firmy · kostka i ogrody');
   assert.equal(buildWaitlistNote('prywatnie', ''), 'Prywatnie');
   assert.equal(buildWaitlistNote(null, ''), '');
