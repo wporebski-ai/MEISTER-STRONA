@@ -1,12 +1,13 @@
 import type { Auth, User } from 'firebase/auth';
 
 /**
- * Public Firebase web config of the Meister project (identical to the one shipped inside
- * meister.apk — it is an identifier, not a secret; security comes from the server verifying
- * Google ID tokens and from the Owner's tester allowlist).
+ * Firebase web config of the Meister project. The API key is injected at build time from the
+ * Vercel variable `VITE_FIREBASE_API_KEY` (type Config) so it never sits in the public repo.
+ * Security does not rely on it: the server verifies Google ID tokens and the key itself is
+ * restricted in Google Cloud to Firebase Auth APIs + allowed websites.
  */
 const FIREBASE_WEB_CONFIG = {
-  apiKey: 'AIzaSyDJQEFypBXMHUs3dHO_eR0y7S9LmKaJZ7o',
+  apiKey: (import.meta.env.VITE_FIREBASE_API_KEY ?? '').trim(),
   authDomain: 'gen-lang-client-0581966782.firebaseapp.com',
   projectId: 'gen-lang-client-0581966782',
   appId: '1:897061594634:web:d9e1e8e0f2c238ab9061f3',
@@ -23,6 +24,9 @@ let authPromise: Promise<Auth> | null = null;
 
 /** Lazy-loads Firebase Auth only when the visitor actually wants to sign up (keeps LCP fast). */
 function loadAuth(): Promise<Auth> {
+  if (!FIREBASE_WEB_CONFIG.apiKey) {
+    return Promise.reject(Object.assign(new Error('missing api key'), { code: 'meister/unconfigured' }));
+  }
   if (!authPromise) {
     authPromise = (async () => {
       const [{ initializeApp, getApps }, { getAuth }] = await Promise.all([
@@ -47,7 +51,7 @@ export function describeGoogleSignInError(err: unknown): string {
   if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
     return 'Okno logowania zostało zamknięte — kliknij ponownie, gdy będziesz gotowy.';
   }
-  if (code === 'auth/unauthorized-domain') {
+  if (code === 'auth/unauthorized-domain' || code === 'meister/unconfigured') {
     return 'Logowanie na tej stronie nie jest jeszcze włączone. Spróbuj ponownie później.';
   }
   if (code === 'auth/network-request-failed') {
