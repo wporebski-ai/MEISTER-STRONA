@@ -5,6 +5,8 @@ import {
   CheckCircle2,
   Download,
   ExternalLink,
+  HardHat,
+  House,
   Send,
   Smartphone,
 } from 'lucide-react';
@@ -18,9 +20,9 @@ import {
 
 type UsageType = 'firma' | 'prywatnie';
 
-const USAGE_OPTIONS: Array<{ id: UsageType; label: string }> = [
-  { id: 'firma', label: '🏗️ Do firmy' },
-  { id: 'prywatnie', label: '🏡 Prywatnie' },
+const USAGE_OPTIONS: Array<{ id: UsageType; label: string; icon: typeof HardHat }> = [
+  { id: 'firma', label: 'Do firmy', icon: HardHat },
+  { id: 'prywatnie', label: 'Prywatnie', icon: House },
 ];
 
 export function BetaAndDownloadSection() {
@@ -189,13 +191,14 @@ export function BetaAndDownloadSection() {
                       type="button"
                       aria-pressed={selected}
                       onClick={() => setUsage(selected ? null : opt.id)}
-                      className={`min-h-[44px] rounded-2xl border text-sm font-bold cursor-pointer transition-colors ${
+                      className={`min-h-[44px] rounded-2xl border text-sm font-bold cursor-pointer transition-colors inline-flex items-center justify-center gap-2 ${
                         selected
                           ? 'bg-[#FF9F1C]/18 border-[#FF9F1C] text-[#FDE68A]'
                           : 'bg-[#13151A] border-[#2E3340] text-[#F8FAFC] hover:border-[#FF9F1C]/55'
                       }`}
                     >
-                      {opt.label}
+                      <opt.icon className="w-4 h-4 text-[#FF9F1C] shrink-0" aria-hidden="true" />
+                      <span>{opt.label}</span>
                     </button>
                   );
                 })}
