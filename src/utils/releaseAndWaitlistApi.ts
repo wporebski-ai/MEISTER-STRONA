@@ -9,9 +9,8 @@ export function getEnvReleaseRepo(): string {
   return envRepo && envRepo.includes('/') ? envRepo : DEFAULT_GITHUB_RELEASE_REPO;
 }
 
-export function getEnvApiBaseUrl(): string {
-  return (import.meta.env?.VITE_MEISTER_API_URL ?? '').trim().replace(/\/+$/, '');
-}
+/** Same-origin Vercel proxy — the Cloud Run URL lives only in server-side MEISTER_API_URL. */
+export const WAITLIST_PROXY_PATH = '/api/beta-waitlist';
 
 export function buildPermanentApkUrl(repo = getEnvReleaseRepo(), overrideUrl = ''): string {
   const cleanOverride = overrideUrl.trim();
@@ -136,8 +135,6 @@ export interface WaitlistSubmitResult {
 
 export async function submitBetaWaitlistRequest(input: {
   email: string;
-  name?: string;
-  note?: string;
 }): Promise<WaitlistSubmitResult> {
   const email = input.email.trim().toLowerCase();
   if (!isValidWaitlistEmail(email)) {
@@ -148,33 +145,26 @@ export async function submitBetaWaitlistRequest(input: {
     };
   }
 
-  const baseUrl = getEnvApiBaseUrl();
-  if (!baseUrl) {
-    return {
-      ok: false,
-      status: 'unconfigured',
-      message:
-        'Formularz jest gotowy — ustaw zmienną VITE_MEISTER_API_URL w panelu Vercel na adres swojego Cloud Run (https://...run.app), żeby zapisy trafiały bezpośrednio do Firebase Firestore.',
-    };
-  }
-
   try {
-    const res = await fetch(`${baseUrl}/api/public/beta-waitlist`, {
+    const res = await fetch(WAITLIST_PROXY_PATH, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        email,
-        name: input.name?.trim() || undefined,
-        note: input.note?.trim() || undefined,
-        source: 'meister_strona_vercel',
-      }),
+      body: JSON.stringify({ email }),
     });
     const data = (await res.json().catch(() => ({}))) as {
       ok?: boolean;
+      code?: string;
       status?: 'pending' | 'approved';
       message?: string;
       error?: string;
     };
+    if (data.code === 'unconfigured') {
+      return {
+        ok: false,
+        status: 'unconfigured',
+        message: data.error || 'Zapisy chwilowo nieaktywne — spróbuj ponownie później.',
+      };
+    }
     if (!res.ok) {
       return {
         ok: false,
@@ -187,7 +177,7 @@ export async function submitBetaWaitlistRequest(input: {
       status: data.status === 'approved' ? 'approved' : 'pending',
       message:
         data.message ||
-        'Zgłoszenie zapisane w Firebase — Właściciel widzi Cię na liście oczekujących.',
+        'Gotowe! Jesteś na liście testerów — odezwiemy się na podany adres Gmail.',
     };
   } catch {
     return {

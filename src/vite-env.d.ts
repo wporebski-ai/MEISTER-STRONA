@@ -1,7 +1,6 @@
 /// <reference types="vite/client" />
 
 interface ImportMetaEnv {
-  readonly VITE_MEISTER_API_URL?: string;
   readonly VITE_GITHUB_RELEASE_REPO?: string;
   readonly VITE_APK_DOWNLOAD_URL?: string;
 }
