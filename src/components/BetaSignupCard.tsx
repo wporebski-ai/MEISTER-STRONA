@@ -102,7 +102,7 @@ export function BetaSignupCard() {
   const submitted = Boolean(result?.ok);
 
   return (
-    <div className="rounded-3xl bg-[#1E2129] border border-[#FF9F1C]/40 p-6 sm:p-7 flex flex-col justify-between gap-6">
+    <div className="rounded-3xl bg-[#1E2129] border border-[#FF9F1C]/40 p-6 sm:p-7 flex flex-col gap-6">
       <div className="space-y-2.5">
         <p className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#FF9F1C]">
           Zamknięte testy · prawdziwe AI
@@ -125,9 +125,11 @@ export function BetaSignupCard() {
               type="button"
               onClick={() => void handleGoogleSignIn()}
               disabled={signingIn}
-              className="w-full min-h-[52px] px-5 rounded-2xl bg-[#F8FAFC] hover:bg-white text-[#13151A] text-sm sm:text-base font-bold inline-flex items-center justify-center gap-3 cursor-pointer disabled:opacity-60 transition-colors"
+              className="w-full min-h-[52px] px-5 rounded-2xl wp-brand-gradient text-sm sm:text-base font-extrabold inline-flex items-center justify-center gap-3 cursor-pointer disabled:opacity-60 hover:opacity-95 transition-opacity shadow-[0_10px_26px_rgba(255,159,28,0.25)]"
             >
-              <GoogleLogo />
+              <span className="w-8 h-8 rounded-lg bg-[#F8FAFC] flex items-center justify-center shrink-0">
+                <GoogleLogo />
+              </span>
               <span>{signingIn ? 'Otwieram logowanie Google...' : 'Zaloguj się przez Google'}</span>
             </button>
             <p className="text-xs text-[#94A3B8]">
