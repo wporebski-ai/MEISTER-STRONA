@@ -13,7 +13,6 @@ import type {
   SimPhoneState,
   SimTab,
 } from '../types/showcase';
-import { interpretDemoTextLocally } from '../utils/localTextInterpreter';
 import {
   buildVisemeTimelineFromText,
   checkOptionalAudioExists,
@@ -23,7 +22,7 @@ import {
 
 /**
  * Coordinates the interactive phone simulator state, viseme/audio lip-sync playback,
- * virtual Zello BLE gestures, local voice-sample preview, and guided spotlight tour.
+ * virtual Zello BLE gestures, creator audio-sample preview, and guided spotlight tour.
  */
 export function usePhoneSimulator() {
   const [phoneState, setPhoneState] = useState<SimPhoneState>(() => createInitialPhoneState());
@@ -32,6 +31,7 @@ export function usePhoneSimulator() {
   const [buildTab, setBuildTab] = useState<BuildCategoryTab>('shopping');
   const [settingsZone, setSettingsZone] = useState<SettingsZoneId>('hardware');
   const [gearOpen, setGearOpen] = useState(false);
+  const [scenePickerOpen, setScenePickerOpen] = useState(false);
 
   const [mood, setMood] = useState<SimMood>('idle');
   const [viseme, setViseme] = useState<MouthViseme>('closed');
@@ -44,7 +44,6 @@ export function usePhoneSimulator() {
   const [timerNowMs, setTimerNowMs] = useState(() => Date.now());
   const [uploadedVoice, setUploadedVoice] = useState<{ name: string; url: string } | null>(null);
 
-  const scenarioIdxRef = useRef(0);
   const timersRef = useRef<number[]>([]);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const stopLipSyncRef = useRef<(() => void) | null>(null);
@@ -156,6 +155,7 @@ export function usePhoneSimulator() {
       clearPlayback();
       setActiveTab('assistant');
       setGearOpen(false);
+      setScenePickerOpen(false);
       setSpotlight(null);
       setActiveScenarioId(scenario.id);
       setIsBusy(true);
@@ -200,8 +200,8 @@ export function usePhoneSimulator() {
               : scenario.meisterReply;
             animateVisemesFromText(spoken, Math.min(3400, Math.max(1800, spoken.length * 36)), afterReply);
           }
-        }, 550);
-      }, 650);
+        }, 520);
+      }, 600);
     },
     [
       animateVisemesFromText,
@@ -246,8 +246,8 @@ export function usePhoneSimulator() {
       if (phoneState.unreadBanner) {
         handleListenBanner();
       } else {
-        const s4 = DEMO_SCENARIOS.find((s) => s.id === 'scenario-04');
-        if (s4) void runScenario(s4);
+        const s6 = DEMO_SCENARIOS.find((s) => s.id === 'scenario-06');
+        if (s6) void runScenario(s6);
       }
       return;
     }
@@ -274,6 +274,7 @@ export function usePhoneSimulator() {
     setUploadedVoice({ name: file.name, url: nextUrl });
     setActiveTab('assistant');
     setGearOpen(false);
+    setScenePickerOpen(false);
     clearPlayback();
     setIsBusy(true);
     playRealAudioWithLipSync(nextUrl, 'Próbka głosu', () => {
@@ -295,21 +296,6 @@ export function usePhoneSimulator() {
     });
   };
 
-  const handleSubmitLocalText = (text: string) => {
-    clearPlayback();
-    setIsBusy(true);
-    setMood('thinking');
-    scheduleTimer(() => {
-      const res = interpretDemoTextLocally(phoneState, text);
-      setPhoneState(res.nextState);
-      animateVisemesFromText(res.reply, Math.min(2800, Math.max(1500, res.reply.length * 34)), () => {
-        setIsBusy(false);
-        setMood('okSmile');
-        scheduleTimer(() => setMood('idle'), 1300);
-      });
-    }, 380);
-  };
-
   const handleInspectResult = (target: ScenarioInspectTarget) => {
     setActiveTab(target.tab);
     if (target.inboxMode) setInboxMode(target.inboxMode);
@@ -327,6 +313,7 @@ export function usePhoneSimulator() {
     if (target.buildTab) setBuildTab(target.buildTab);
     if (target.settingsZone) setSettingsZone(target.settingsZone);
     setGearOpen(Boolean(target.openGear));
+    setScenePickerOpen(false);
     setSpotlight(target);
     document.getElementById('telefon-demo')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   };
@@ -336,6 +323,7 @@ export function usePhoneSimulator() {
     setPhoneState(createInitialPhoneState());
     setActiveTab('assistant');
     setGearOpen(false);
+    setScenePickerOpen(false);
     setSpotlight(null);
     setActiveScenarioId(null);
     setMood('idle');
@@ -352,12 +340,6 @@ export function usePhoneSimulator() {
       setIsBusy(false);
       setMood('idle');
     });
-  };
-
-  const triggerNextScenario = () => {
-    const sc = DEMO_SCENARIOS[scenarioIdxRef.current % DEMO_SCENARIOS.length];
-    scenarioIdxRef.current += 1;
-    void runScenario(sc);
   };
 
   const runScenarioById = (scenarioId: string) => {
@@ -380,6 +362,8 @@ export function usePhoneSimulator() {
     setSettingsZone,
     gearOpen,
     setGearOpen,
+    scenePickerOpen,
+    setScenePickerOpen,
     mood,
     viseme,
     mouthLevel,
@@ -394,12 +378,10 @@ export function usePhoneSimulator() {
     uploadedVoice,
     runScenario,
     runScenarioById,
-    triggerNextScenario,
     handleListenBanner,
     handlePttGesture,
     handleUploadAudioSample,
     handleReplayUploadedSample,
-    handleSubmitLocalText,
     handleInspectResult,
     handleFocusSpotlight,
     resetDemo,

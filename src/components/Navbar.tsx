@@ -32,11 +32,11 @@ export function Navbar({ soundMuted, onToggleMute }: NavbarProps) {
           <a href="#scenariusze" className="hover:text-[#FF9F1C] transition-colors">
             Symulator
           </a>
-          <a href="#przewodnik" className="hover:text-[#FF9F1C] transition-colors">
-            Przewodnik
+          <a href="#funkcje" className="hover:text-[#FF9F1C] transition-colors">
+            Funkcje i SOP
           </a>
-          <a href="#rozmowy" className="hover:text-[#FF9F1C] transition-colors">
-            Jak rozmawiać
+          <a href="#przewodnik" className="hover:text-[#FF9F1C] transition-colors">
+            Pierwszy start
           </a>
           <a href="#sprzet" className="hover:text-[#FF9F1C] transition-colors">
             Sprzęt i Auto

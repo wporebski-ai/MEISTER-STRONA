@@ -15,7 +15,7 @@ export interface WorkshopLampSlotGeometry {
   glowRgb: string;
 }
 
-/** Exact pixel-calibrated coordinates measured on the 2048x2048 workshop control panel. */
+/** Exact pixel-calibrated coordinates measured on the 2048x2048 (1:1) workshop control panel. */
 export const WORKSHOP_HUD_SLOTS: Record<WorkshopLampId, WorkshopLampSlotGeometry> = {
   mode: {
     id: 'mode',
@@ -56,9 +56,18 @@ export const WORKSHOP_HUD_SLOTS: Record<WorkshopLampId, WorkshopLampSlotGeometry
 
 export const WORKSHOP_PANEL_FRAME_CLIP = 'inset(4.4% 67.2% 62.9% 2.2% round 0.8%)';
 
+/** Auxiliary slot directly below the left iron panel (SOP overlay when active, else DZIŚ). */
 export const WORKSHOP_DAILY_PLAN_PLAQUE_RECT: PercentageRect = {
   left: '4.8%',
   top: '38.2%',
+  width: '25.2%',
+  height: '5.8%',
+};
+
+/** Second auxiliary slot shown below SOP plaque when both SOP and DZIŚ are active. */
+export const WORKSHOP_SECOND_AUX_PLAQUE_RECT: PercentageRect = {
+  left: '4.8%',
+  top: '44.8%',
   width: '25.2%',
   height: '5.8%',
 };

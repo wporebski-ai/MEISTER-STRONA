@@ -13,6 +13,7 @@ import type {
   AssistantDayMode,
   AudioRouteTarget,
   BuildCategoryTab,
+  DemoScenario,
   InboxMode,
   MouthViseme,
   PhoneSpotlightTarget,
@@ -26,16 +27,20 @@ import { MeisterCapIcon } from '../icons/MeisterCapIcon';
 import { PhoneHistoryTab } from './PhoneHistoryTab';
 import { PhoneInboxTab } from './PhoneInboxTab';
 import { PhoneQuickOptionsSheet } from './PhoneQuickOptionsSheet';
+import { PhoneScenePickerSheet } from './PhoneScenePickerSheet';
 import { PhoneSettingsTab } from './PhoneSettingsTab';
 import { PhoneStageTab } from './PhoneStageTab';
 
 interface PhoneSimulatorFrameProps {
   state: SimPhoneState;
+  scenarios: DemoScenario[];
+  activeScenarioId: string | null;
   activeTab: SimTab;
   inboxMode: InboxMode;
   buildTab: BuildCategoryTab;
   settingsZone: SettingsZoneId;
   gearOpen: boolean;
+  scenePickerOpen: boolean;
   mood: SimMood;
   viseme: MouthViseme;
   mouthLevel: number;
@@ -50,6 +55,8 @@ interface PhoneSimulatorFrameProps {
   onChangeBuildTab: (tab: BuildCategoryTab) => void;
   onChangeSettingsZone: (zone: SettingsZoneId) => void;
   onSetGearOpen: (open: boolean) => void;
+  onSetScenePickerOpen: (open: boolean) => void;
+  onSelectScenario: (scenario: DemoScenario) => void;
   onToggleMute: () => void;
   onResetDemo: () => void;
   onSelectDayMode: (mode: AssistantDayMode) => void;
@@ -60,8 +67,6 @@ interface PhoneSimulatorFrameProps {
   onToggleAutoListen: () => void;
   onToggleMicSource: () => void;
   onChangeTtsSpeed: (speed: number) => void;
-  onSubmitLocalText: (text: string) => void;
-  onTriggerNextScenario: () => void;
   onToggleDailyTask: (id: string) => void;
   onToggleShoppingItem: (id: string) => void;
   onToggleSopStep: (sopId: string, stepId: string) => void;
@@ -116,7 +121,7 @@ export function PhoneSimulatorFrame(props: PhoneSimulatorFrameProps) {
 
       {/* Rugged Android Phone Bezel */}
       <div className="relative w-full max-w-[388px] rounded-[42px] bg-[#0B0D11] border-[6px] border-[#252932] shadow-[0_32px_90px_rgba(0,0,0,0.75),0_0_0_1px_rgba(255,159,28,0.16)] overflow-hidden">
-        {/* Android Status Bar with Meister Cap Notification Icon */}
+        {/* Android Status Bar */}
         <div className="h-9 px-5 bg-[#0E1014] border-b border-[#2E3340]/60 flex items-center justify-between text-[10.5px] font-mono text-[#F8FAFC] select-none">
           <div className="flex items-center gap-1.5">
             <span className="font-bold">{clockText}</span>
@@ -129,9 +134,8 @@ export function PhoneSimulatorFrame(props: PhoneSimulatorFrameProps) {
           </div>
         </div>
 
-        {/* Phone Screen Viewport */}
-        <div className="relative h-[610px] sm:h-[640px] flex flex-col bg-[#13151A] overflow-hidden">
-          {/* Simulated Android Proactive Notification Banner (ADR-0004 manual readout) */}
+        {/* Taller Screen Viewport so 1:1 workshop square + chat + CTA breathe comfortably */}
+        <div className="relative h-[660px] sm:h-[690px] flex flex-col bg-[#13151A] overflow-hidden">
           <AnimatePresence>
             {state.unreadBanner && (
               <motion.div
@@ -174,11 +178,11 @@ export function PhoneSimulatorFrame(props: PhoneSimulatorFrameProps) {
             )}
           </AnimatePresence>
 
-          {/* Active Screen */}
           <div className="flex-1 min-h-0 overflow-hidden">
             {activeTab === 'assistant' && (
               <PhoneStageTab
                 state={state}
+                scenarioCount={props.scenarios.length}
                 mood={props.mood}
                 viseme={props.viseme}
                 mouthLevel={props.mouthLevel}
@@ -187,7 +191,6 @@ export function PhoneSimulatorFrame(props: PhoneSimulatorFrameProps) {
                 timerNowMs={props.timerNowMs}
                 spotlightHud={spotlight?.id === 'hud_panel'}
                 spotlightGear={spotlight?.id === 'gear_sheet'}
-                spotlightMic={spotlight?.id === 'mic_bar'}
                 onSelectDayMode={props.onSelectDayMode}
                 onSelectProject={props.onSelectProject}
                 onOpenGear={() => props.onSetGearOpen(true)}
@@ -199,8 +202,7 @@ export function PhoneSimulatorFrame(props: PhoneSimulatorFrameProps) {
                 onTogglePauseSession={props.onTogglePauseSession}
                 onStopSession={props.onStopSession}
                 onToggleLanguage={props.onToggleLanguage}
-                onSubmitLocalText={props.onSubmitLocalText}
-                onTriggerNextScenario={props.onTriggerNextScenario}
+                onOpenScenePicker={() => props.onSetScenePickerOpen(true)}
               />
             )}
             {activeTab === 'inbox' && (
@@ -240,7 +242,7 @@ export function PhoneSimulatorFrame(props: PhoneSimulatorFrameProps) {
             )}
           </div>
 
-          {/* 4-Tab Bottom Navigation Bar (58px exact height matching V3) */}
+          {/* 4-Tab Bottom Navigation Bar */}
           <nav
             aria-label="Nawigacja w symulatorze telefonu"
             className="h-[58px] shrink-0 bg-[#0E1014] border-t border-[#2E3340] grid grid-cols-4"
@@ -289,7 +291,6 @@ export function PhoneSimulatorFrame(props: PhoneSimulatorFrameProps) {
             })}
           </nav>
 
-          {/* Bottom-sheet Quick Options inside phone */}
           <PhoneQuickOptionsSheet
             open={props.gearOpen}
             onClose={() => props.onSetGearOpen(false)}
@@ -308,6 +309,14 @@ export function PhoneSimulatorFrame(props: PhoneSimulatorFrameProps) {
               props.onChangeTab('settings');
             }}
           />
+
+          <PhoneScenePickerSheet
+            open={props.scenePickerOpen}
+            scenarios={props.scenarios}
+            activeScenarioId={props.activeScenarioId}
+            onClose={() => props.onSetScenePickerOpen(false)}
+            onSelectScenario={props.onSelectScenario}
+          />
         </div>
       </div>
 
@@ -317,7 +326,7 @@ export function PhoneSimulatorFrame(props: PhoneSimulatorFrameProps) {
         className="mt-3 inline-flex items-center gap-1.5 text-[11px] text-[#94A3B8] hover:text-[#FF9F1C] transition-colors cursor-pointer"
       >
         <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-        <span>Resetuj stan telefonu demo</span>
+        <span>Wyczyść telefon do zera (reset demo)</span>
       </button>
     </div>
   );

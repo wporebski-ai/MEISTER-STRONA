@@ -1,5 +1,30 @@
 import { currentTimeHhMm, takeSimSnapshot } from './initialPhoneState';
-import type { DemoScenario, SimPhoneState } from '../types/showcase';
+import type { DemoScenario, SimPhoneState, SimProject } from '../types/showcase';
+
+export function ensureProject(
+  projects: SimProject[],
+  project: SimProject
+): SimProject[] {
+  return projects.some((p) => p.id === project.id) ? projects : [project, ...projects];
+}
+
+export const DEMO_PROJECT_KOWALSKI: SimProject = {
+  id: 'kowalski',
+  name: 'Kostka i taras',
+  clientName: 'Kowalski',
+  status: 'active',
+  gpsRadiusM: 80,
+  siteLabel: 'Wrocław · 80 m',
+};
+
+export const DEMO_PROJECT_NOWAK: SimProject = {
+  id: 'nowak',
+  name: 'Ogród i nawodnienie',
+  clientName: 'Nowak',
+  status: 'active',
+  gpsRadiusM: 80,
+  siteLabel: 'Wrocław · 80 m',
+};
 
 export function appendScenarioTurn(
   prev: SimPhoneState,
@@ -64,81 +89,122 @@ export function appendScenarioTurn(
 
 export const FIELD_ADVANCED_SCENARIOS: DemoScenario[] = [
   {
-    id: 'scenario-05',
-    number: '05',
-    badge: 'Auto HFP · Mapy + Muzyka',
-    title: 'W aucie: radio FM, skład i nawigacja',
-    situation: 'Wsiadasz do busa. Bluetooth auta przejmuje dźwięk, a nagrywa mikrofon telefonu.',
-    userUtterance: 'Znajdź skład budowlany w pobliżu Leimen, odpal nawigację i puść muzykę.',
-    meisterReply:
-      'W Leimen otwarty jest teraz Baustoffhandel (1,8 km). Wrzuciłem klikalny link do Map, uruchamiam nawigację i włączam muzykę.',
+    id: 'scenario-06',
+    number: '06',
+    shortLabel: 'Guzik PTT',
+    badge: 'Zello BLE · 3 gesty',
+    title: '2× szybki klik w kieszeni (offline)',
+    situation: 'Telefon siedzi w kieszeni. Klikasz fizyczny guzik Zello dwa razy szybko.',
+    userUtterance: '[2× szybki klik przycisku Zello BLE]',
+    meisterReply: 'Czysto, brak powiadomień.',
     expectsReplyAfter: false,
     underTheHoodNote:
-      'Auto HFP wycisza radio FM na czas mowy (360 ms wybudzenia) i oddaje je zaraz po zakończeniu. Google Maps linki zapisują się trwale w czacie, a PhoneActionExecutor odpala Play nawet na blokadzie.',
-    audioSlotUrl: '/audio/scenarios/scenario-05.mp3',
+      'Pierwszy klik startuje mikrofon w 0 ms, drugi w 35–480 ms anuluje nagranie i sprawdza kolejkę. Gdy pusto — gra wbudowany w APK plik WAV nawet bez zasięgu GSM.',
+    audioSlotUrl: '/audio/scenarios/scenario-06.mp3',
+    systemSoundUrl: '/audio/system/meister_no_notifications.wav',
     inspectTarget: {
       tab: 'settings',
       settingsZone: 'hardware',
-      label: 'Zobacz router Auto HFP',
+      label: 'Zobacz panel Zello PTT',
     },
     applyMutation: (prev, nowMs) => ({
       ...prev,
-      audioRoute: 'car_hfp',
-      micSource: 'phone',
-      gpsLabel: 'Leimen',
-      unreadBanner: {
-        id: `banner-auto-${nowMs}`,
-        tier: 'daily',
-        title: 'Meldunek #auto · Radio HFP',
-        subtitle: '1 sprawa przypięta na trasę samochodową',
-        readoutText:
-          'Masz jedną sprawę do zrobienia w aucie: odebrać zamówienie z hurtowni po drodze.',
-        soundUrl: '/audio/system/meister_daily.wav',
-      },
+      unreadBanner: null,
       ...appendScenarioTurn(prev, {
-        userText: 'Znajdź skład budowlany w pobliżu Leimen, odpal nawigację i puść muzykę.',
-        assistantText:
-          'W Leimen otwarty jest teraz Baustoffhandel (1,8 km, do 17:30). Wrzuciłem linki do Map, odpalam nawigację i puszczam muzykę.',
+        userText: '[2× szybki klik przycisku Zello BLE]',
+        assistantText: 'Czysto, brak powiadomień.',
         timeLabel: currentTimeHhMm(nowMs),
-        channel: 'auto_bt',
-        historyChannel: 'Auto BT',
-        historySummary: 'Mapy DACH (Leimen) + uruchomienie Nawigacji i Muzyki przez HFP.',
-        opBadge: 'Car HFP · Akcja telefonu',
-        deviceActionLabel: 'Google Maps (Nawigacja) + Odtwarzacz (Play)',
-        mapLinks: [
-          {
-            title: 'Baustoffhandel Leimen GmbH',
-            subtitle: '1,8 km · Otwarte dziś do 17:30',
-            url: 'https://www.google.com/maps/search/?api=1&query=Baustoffhandel+Leimen',
-          },
-          {
-            title: 'OBI Baumarkt Heidelberg',
-            subtitle: '6,4 km · Otwarte dziś do 20:00',
-            url: 'https://www.google.com/maps/search/?api=1&query=OBI+Heidelberg',
-          },
-        ],
+        channel: 'ptt',
+        historyChannel: 'PTT kieszeń',
+        historySummary: '2× klik PTT — kolejka alarmów pusta (lokalny plik WAV offline).',
+        opBadge: 'Offline WAV · 0 tokenów',
         expectsReply: false,
-        note: 'Przełączono wyjście dźwięku na Auto HFP (radio FM wyciszone), mikrofon został na telefonie.',
+        note: 'Odtworzono prawdziwy plik meister_no_notifications.wav prosto z APK.',
         inspect: {
-          tab: 'assistant',
-          label: 'Zobacz klikalne linki Map w czacie',
+          tab: 'settings',
+          settingsZone: 'hardware',
+          label: 'Zobacz panel Zello PTT',
         },
       }),
     }),
   },
   {
-    id: 'scenario-06',
-    number: '06',
-    badge: 'Pinezki GPS · 0 tokenów',
-    title: 'Dwukierunkowy #dom (Wi-Fi / GPS)',
-    situation: 'Przechodzisz przez próg domu — rano wyjście i po południu powrót.',
-    userUtterance: '[Zdarzenie miejsca: wejście w strefę Dom · 80 m / Wi-Fi]',
+    id: 'scenario-07',
+    number: '07',
+    shortLabel: 'Auto i Mapy',
+    badge: 'Auto HFP · Mapy + Play',
+    title: 'W aucie: radio FM, skład i nawigacja',
+    situation: 'Wsiadasz do busa. Bluetooth auta przejmuje głośniki, a nagrywa mikrofon telefonu.',
+    userUtterance: 'Znajdź skład budowlany we Wrocławiu, włącz nawigację i puść muzykę.',
     meisterReply:
-      'Cichy Meldunek #dom: masz 1 sprawę do zrobienia w domu — sprawdzić fakturę z hurtowni.',
+      'Najbliżej otwarty jest skład budowlany we Wrocławiu. Wrzuciłem klikalne linki do Map, odpalam nawigację i puszczam muzykę.',
     expectsReplyAfter: false,
     underTheHoodNote:
-      'Powrót do domu filtruje wyłącznie sprawy z tagiem #dom. Wyjście z domu (12 s po utracie Wi-Fi) składa cichy Meldunek z Planem dnia i Terminami. Zero pollingu, 0 tokenów AI.',
-    audioSlotUrl: '/audio/scenarios/scenario-06.mp3',
+      'Auto HFP wycisza radio FM na czas mowy (360 ms wybudzenia) i oddaje je po zdaniu. Linki Google Maps zostają w czacie, a telefon odpala nawigację i Play nawet na blokadzie.',
+    audioSlotUrl: '/audio/scenarios/scenario-07.mp3',
+    inspectTarget: {
+      tab: 'assistant',
+      label: 'Zobacz linki Map w czacie',
+    },
+    applyMutation: (prev, nowMs) => ({
+      ...prev,
+      audioRoute: 'car_hfp',
+      micSource: 'phone',
+      gpsLabel: 'Wrocław',
+      unreadBanner: {
+        id: `banner-auto-${nowMs}`,
+        tier: 'daily',
+        title: 'Meldunek #auto · Radio HFP',
+        subtitle: 'Sprawdź sprawy przypięte na trasę samochodową',
+        readoutText: 'Jesteś w aucie. Gdy dopiszesz sprawę z tagiem auto, zgłoszę ją cicho po połączeniu z radiem.',
+        soundUrl: '/audio/system/meister_daily.wav',
+      },
+      ...appendScenarioTurn(prev, {
+        userText: 'Znajdź skład budowlany we Wrocławiu, włącz nawigację i puść muzykę.',
+        assistantText:
+          'Najbliżej otwarte składy we Wrocławiu masz poniżej. Wrzuciłem klikalne linki Google Maps, odpalam nawigację i włączam muzykę.',
+        timeLabel: currentTimeHhMm(nowMs),
+        channel: 'auto_bt',
+        historyChannel: 'Auto BT',
+        historySummary: 'Mapy Wrocław + uruchomienie Nawigacji i Muzyki przez HFP.',
+        opBadge: 'Car HFP · Akcja telefonu',
+        deviceActionLabel: 'Google Maps (Nawigacja) + Odtwarzacz (Play)',
+        mapLinks: [
+          {
+            title: 'Skład Budowlany Wrocław (przykład)',
+            subtitle: '2,4 km · Otwarte dziś do 18:00',
+            url: 'https://www.google.com/maps/search/?api=1&query=sklad+budowlany+Wroclaw',
+          },
+          {
+            title: 'Hurtownia Brukarska Wrocław',
+            subtitle: '5,1 km · Otwarte dziś do 17:00',
+            url: 'https://www.google.com/maps/search/?api=1&query=hurtownia+kostki+brukowej+Wroclaw',
+          },
+        ],
+        expectsReply: false,
+        note: 'Wyjście przełączone na Auto HFP (radio FM wyciszone), mikrofon został na telefonie.',
+        inspect: {
+          tab: 'settings',
+          settingsZone: 'hardware',
+          label: 'Zobacz router Auto HFP',
+        },
+      }),
+    }),
+  },
+  {
+    id: 'scenario-08',
+    number: '08',
+    shortLabel: 'Dom GPS',
+    badge: 'Pinezki GPS · 0 tokenów',
+    title: 'Dwukierunkowy #dom (Wi-Fi / GPS)',
+    situation: 'Dopisujesz sprawę na wieczór, a potem przechodzisz przez próg domu.',
+    userUtterance: 'W domu sprawdź fakturę z hurtowni. [Potem powrót na domowe Wi-Fi]',
+    meisterReply:
+      'Przypiąłem tag #dom. Po powrocie do domu wystawię cichy Meldunek z tą jedną sprawą.',
+    expectsReplyAfter: false,
+    underTheHoodNote:
+      'Powrót do domu filtruje wyłącznie sprawy #dom (0 tokenów LLM). Wyjście z domu (12 s po utracie Wi-Fi) wystawia cichy Meldunek z dzisiejszym Planem dnia i Terminami.',
+    audioSlotUrl: '/audio/scenarios/scenario-08.mp3',
     systemSoundUrl: '/audio/system/meister_daily.wav',
     inspectTarget: {
       tab: 'settings',
@@ -148,26 +214,37 @@ export const FIELD_ADVANCED_SCENARIOS: DemoScenario[] = [
     applyMutation: (prev, nowMs) => ({
       ...prev,
       gpsLabel: 'Dom',
+      dailyTasks: prev.dailyTasks.some((t) => t.id === 'daily-home-demo')
+        ? prev.dailyTasks
+        : [
+            {
+              id: 'daily-home-demo',
+              title: 'Sprawdzić fakturę z hurtowni',
+              dayOffset: 0,
+              done: false,
+              tag: '#dom',
+            },
+            ...prev.dailyTasks,
+          ],
       unreadBanner: {
         id: `banner-home-${nowMs}`,
         tier: 'daily',
         title: 'Meldunek #dom · Powrót (Wi-Fi)',
-        subtitle: '1 sprawa oznaczona #dom — dotknij, aby odsłuchać',
-        readoutText:
-          'Jesteś w domu. Z tagiem dom czeka jedna sprawa: sprawdzić fakturę z hurtowni za kruszywo.',
+        subtitle: '1 sprawa oznaczona #dom — kliknij, aby odsłuchać',
+        readoutText: 'Jesteś w domu. Z tagiem dom czeka jedna sprawa: sprawdzić fakturę z hurtowni.',
         soundUrl: '/audio/system/meister_daily.wav',
       },
       ...appendScenarioTurn(prev, {
-        userText: '[Zdarzenie miejsca: powrót do domu — Wi-Fi / 80 m]',
+        userText: 'W domu sprawdź fakturę z hurtowni. [Powrót na domowe Wi-Fi]',
         assistantText:
-          'Wystawiłem cichy Meldunek dnia (#dom): „Sprawdzić fakturę z hurtowni za kruszywo”. Odsłuchasz go kiedy chcesz (2× klik PTT lub Odsłuchaj).',
+          'Wystawiłem cichy Meldunek dnia (#dom): „Sprawdzić fakturę z hurtowni”. Odsłuchasz go kiedy chcesz (2× klik PTT lub Odsłuchaj).',
         timeLabel: currentTimeHhMm(nowMs),
         channel: 'system',
         historyChannel: 'Miejsca GPS',
-        historySummary: 'Powrót do domu (Wi-Fi): cichy Meldunek #dom (0 tokenów LLM).',
+        historySummary: 'Dodano #dom i wykryto powrót na Wi-Fi (cichy Meldunek, 0 LLM).',
         opBadge: 'Meldunek #dom · 0 LLM',
         expectsReply: false,
-        note: 'Sprawdź cichy baner Androida u góry ekranu telefonu oraz strefę Miejsca (50/80/120 m).',
+        note: 'Sprawdź cichy baner u góry telefonu oraz strefę Miejsca (promień 50/80/120 m).',
         inspect: {
           tab: 'settings',
           settingsZone: 'places',
@@ -177,34 +254,69 @@ export const FIELD_ADVANCED_SCENARIOS: DemoScenario[] = [
     }),
   },
   {
-    id: 'scenario-07',
-    number: '07',
-    badge: 'Slang · 1/25 slotów',
-    title: 'Nauka własnego slangu na żywo',
-    situation: 'Używasz własnego powiedzonka na budowie i chcesz, żeby Meister je pamiętał.',
-    userUtterance: 'Jak mówię idę na szluga, to znaczy włącz przerwę na 15 minut.',
-    meisterReply: 'Zapamiętałem: szlug = przerwa. Włączam przerwę na 15 minut z budzikiem końca.',
+    id: 'scenario-09',
+    number: '09',
+    shortLabel: 'Slang / DE',
+    badge: 'Slang (1 slot) + PL/DE',
+    title: 'Własny slang i rozmowa po niemiecku',
+    situation: 'Uczysz Meistra własnego powiedzonka, a potem mówisz do pracownika po niemiecku.',
+    userUtterance: 'Jak mówię szlug = przerwa. / Wir brauchen 20 Sack Estrichbeton bei Nowak.',
+    meisterReply:
+      'Zapamiętałem: szlug = przerwa (1 slot Pamięci). Przerwa 15 min leci, a u Nowaka dopisałem po polsku: Beton jastrychowy — 20 worków.',
     expectsReplyAfter: false,
+    voiceLang: 'de',
     underTheHoodNote:
-      'Cały osobisty Słownik slangu scala się w JEDEN przypięty wpis w Pamięci (zajmuje zawsze tylko 1 miejsce z 25) i działa już w następnej sekundzie bez mieszania danych innych kont.',
-    audioSlotUrl: '/audio/scenarios/scenario-07.mp3',
+      'Osobisty Słownik slangu scala się w JEDEN przypięty wpis (1/25 slotów Pamięci). W trybie DE Meister rozmawia po niemiecku, ale całą bazę i Zakupy zapisuje czysto po polsku.',
+    audioSlotUrl: '/audio/scenarios/scenario-09.mp3',
     inspectTarget: {
       tab: 'settings',
       settingsZone: 'places',
       label: 'Zobacz Słownik slangu w Pamięci',
     },
     applyMutation: (prev, nowMs) => {
-      const nextMemories = prev.memories.map((m) => {
-        if (m.id !== 'mem-slang') return m;
-        if (m.content.includes('szlug')) return m;
-        return { ...m, content: `${m.content}; szlug = przerwa` };
-      });
+      const nextProjects = ensureProject(prev.projects, DEMO_PROJECT_NOWAK);
+      const hasSlang = prev.memories.some((m) => m.id === 'mem-slang');
+      const nextMemories = hasSlang
+        ? prev.memories.map((m) =>
+            m.id === 'mem-slang' && !m.content.includes('szlug')
+              ? { ...m, content: `${m.content}; szlug = przerwa` }
+              : m
+          )
+        : [
+            {
+              id: 'mem-slang',
+              category: 'styl' as const,
+              pinned: true,
+              content: '[styl] Słownik slangu: szlug = przerwa',
+            },
+            ...prev.memories,
+          ];
+      const nextShopping = prev.shopping.some(
+        (i) => i.projectId === 'nowak' && i.name.includes('jastrychowy')
+      )
+        ? prev.shopping
+        : [
+            ...prev.shopping,
+            {
+              id: `shop-de-${nowMs}`,
+              projectId: 'nowak',
+              name: 'Beton jastrychowy',
+              quantity: 20,
+              unit: 'worków',
+              done: false,
+              source: 'field_agent' as const,
+            },
+          ];
       return {
         ...prev,
+        projects: nextProjects,
+        activeProjectId: 'nowak',
+        voiceLanguage: 'de',
         memories: nextMemories,
+        shopping: nextShopping,
         activeSession: {
           id: `break-${nowMs}`,
-          projectId: prev.activeProjectId ?? 'rubi',
+          projectId: 'nowak',
           taskTitle: 'Przerwa (15 min)',
           kind: 'break',
           startedAtMs: nowMs,
@@ -213,82 +325,20 @@ export const FIELD_ADVANCED_SCENARIOS: DemoScenario[] = [
           paused: false,
         },
         ...appendScenarioTurn(prev, {
-          userText: 'Jak mówię idę na szluga, to znaczy włącz przerwę na 15 minut.',
-          assistantText: 'Zapamiętałem: szlug = przerwa. Włączam przerwę na 15 minut z budzikiem końca.',
+          userText: 'Jak mówię szlug = przerwa. / Wir brauchen zwanzig Sack Estrichbeton bei Nowak.',
+          assistantText:
+            'Zapamiętałem: szlug = przerwa (1 slot w Pamięci) i włączam przerwę 15 min. Alles klar — u Nowaka zapisałem po polsku: Beton jastrychowy (20 worków).',
           timeLabel: currentTimeHhMm(nowMs),
           channel: 'ptt',
           historyChannel: 'PTT kieszeń',
-          historySummary: 'Scalono slang (szlug = przerwa) + uruchomiono Przerwę 15 min.',
-          opBadge: 'Pamięć 1 slot · Przerwa ON',
+          historySummary: 'Slang (szlug = przerwa) + DE→PL: Beton jastrychowy 20 worków (Nowak).',
+          opBadge: 'Slang 1/25 · DE → Zapis PL',
           expectsReply: false,
-          note: 'Otwórz Ustawienia → Miejsca i Pamięć — zobaczysz scalony wpis „Słownik slangu” wciąż w 1 slocie!',
+          note: 'W Pamięci powstał 1 przypięty slot slangu, w Zakupach Nowaka polski wpis, a na dole tyka Przerwa.',
           inspect: {
             tab: 'settings',
             settingsZone: 'places',
             label: 'Zobacz Słownik slangu w Pamięci',
-          },
-        }),
-      };
-    },
-  },
-  {
-    id: 'scenario-08',
-    number: '08',
-    badge: 'Tryb PL / DE',
-    title: 'Mowa po niemiecku, baza po polsku',
-    situation: 'Na budowie w Niemczech rozmawiasz z pracownikiem i przełączasz tylko język głosu.',
-    userUtterance: 'Wir brauchen noch zwanzig Sack Estrichbeton bei Rubi.',
-    meisterReply: 'Alles klar — ich habe 20 Sack Estrichbeton auf der Baustelle Rubi eingetragen.',
-    expectsReplyAfter: false,
-    voiceLang: 'de',
-    underTheHoodNote:
-      'Tryb językowy PL/DE zmienia wyłącznie rozmowę głosową — cały interfejs oraz wszystkie wpisy w Zakupach, Zakresie prac i Terminach zawsze zapisują się czysto po polsku.',
-    audioSlotUrl: '/audio/scenarios/scenario-08.mp3',
-    inspectTarget: {
-      tab: 'inbox',
-      inboxMode: 'work',
-      buildTab: 'shopping',
-      label: 'Sprawdź polski wpis w Zakupach',
-    },
-    applyMutation: (prev, nowMs) => {
-      const nextShopping = [...prev.shopping];
-      const existing = nextShopping.find(
-        (i) => i.projectId === 'rubi' && i.name.toLowerCase().includes('jastrychowy')
-      );
-      if (existing) {
-        existing.quantity += 20;
-      } else {
-        nextShopping.push({
-          id: `shop-de-${nowMs}`,
-          projectId: 'rubi',
-          name: 'Beton jastrychowy',
-          quantity: 20,
-          unit: 'worków',
-          done: false,
-          source: 'field_agent',
-        });
-      }
-      return {
-        ...prev,
-        voiceLanguage: 'de',
-        activeProjectId: 'rubi',
-        shopping: nextShopping,
-        ...appendScenarioTurn(prev, {
-          userText: 'Wir brauchen noch zwanzig Sack Estrichbeton bei Rubi.',
-          assistantText:
-            'Alles klar — ich habe 20 Sack Estrichbeton auf der Baustelle Rubi eingetragen.',
-          timeLabel: currentTimeHhMm(nowMs),
-          channel: 'screen',
-          historyChannel: 'Ekran',
-          historySummary: 'DE → PL: dopisano „Beton jastrychowy — 20 worków” do Zakupów (Rubi).',
-          opBadge: 'DE → Zapis PL (+20)',
-          expectsReply: false,
-          note: 'Meister odpowiedział po niemiecku, ale w Skrzynce → Zakupy trafiło po polsku: Beton jastrychowy (20 worków).',
-          inspect: {
-            tab: 'inbox',
-            inboxMode: 'work',
-            buildTab: 'shopping',
-            label: 'Sprawdź polski wpis w Zakupach',
           },
         }),
       };

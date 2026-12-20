@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { CalendarCheck2 } from 'lucide-react';
+import { CalendarCheck2, ClipboardCheck } from 'lucide-react';
 import {
   WORKSHOP_DAILY_PLAN_PLAQUE_RECT,
   WORKSHOP_GEAR_RECT,
   WORKSHOP_HUD_SLOTS,
   WORKSHOP_PANEL_FRAME_CLIP,
+  WORKSHOP_SECOND_AUX_PLAQUE_RECT,
   WORKSHOP_TIMER_BAR_ASPECT,
   WORKSHOP_TIMER_BAR_IMAGE_URL,
   WORKSHOP_TIMER_SLOTS,
@@ -33,7 +34,7 @@ interface PhoneWorkshopStageProps {
   onSelectDayMode: (mode: AssistantDayMode) => void;
   onSelectProject: (projectId: string | null) => void;
   onOpenGear: () => void;
-  onOpenInbox: (mode: 'today' | 'work', buildTab?: 'shopping' | 'timer') => void;
+  onOpenInbox: (mode: 'today' | 'work', buildTab?: 'shopping' | 'timer' | 'sop') => void;
   onTogglePauseSession: () => void;
   onStopSession: () => void;
 }
@@ -68,8 +69,11 @@ export function PhoneWorkshopStage({
 
   const openRemindersCount = state.reminders.filter((r) => !r.done).length;
   const openSavedCount =
-    state.shopping.filter((i) => !i.done).length + state.scope.filter((s) => s.status === 'open').length;
+    state.shopping.filter((i) => !i.done).length +
+    state.scope.filter((s) => s.status === 'open').length;
   const openTodayCount = state.dailyTasks.filter((t) => !t.done && t.dayOffset === 0).length;
+  const activeSop = state.sops[0] ?? null;
+  const sopDoneCount = activeSop ? activeSop.steps.filter((s) => s.done).length : 0;
 
   const lampStates: Record<WorkshopLampId, boolean> = {
     mode: state.dayMode !== 'normal' || Boolean(state.activeSession),
@@ -84,16 +88,21 @@ export function PhoneWorkshopStage({
     mood === 'listening'
       ? 'Słucha...'
       : mood === 'thinking' || mood === 'writing'
-        ? 'Myśli...'
+        ? 'Układa w szufladach...'
         : mood === 'question'
           ? 'Dopytuje...'
           : isSpeaking
             ? 'Mówi...'
             : null;
 
+  const dailyPlanRect = activeSop
+    ? WORKSHOP_SECOND_AUX_PLAQUE_RECT
+    : WORKSHOP_DAILY_PLAN_PLAQUE_RECT;
+
   return (
     <div className="relative w-full bg-[#13151A] shrink-0">
-      <div className="workshop-stage-container relative w-full aspect-[1/0.86] bg-[#111315] overflow-hidden">
+      {/* STRICT 1:1 SQUARE matching 2048x2048 workshop artwork so every plaque aligns pixel-perfectly */}
+      <div className="workshop-stage-container relative w-full aspect-square bg-[#111315] overflow-hidden">
         <img
           src="/assets/meister/tlo-nieaktywne.webp"
           alt=""
@@ -165,20 +174,16 @@ export function PhoneWorkshopStage({
 
         {/* Interactive HUD plaques */}
         <div className="pointer-events-none absolute inset-0 z-30">
-          {/* Spotlight ring over left HUD panel */}
           {spotlightHud && (
             <div
               aria-hidden="true"
               className="pointer-events-none absolute rounded-xl spotlight-ring z-40"
-              style={{ left: '3.6%', top: '6%', width: '27.6%', height: '39.5%' }}
+              style={{ left: '3.6%', top: '6%', width: '27.6%', height: '33.5%' }}
             />
           )}
 
           {/* Row 1: Day mode */}
-          <div
-            className="pointer-events-auto absolute"
-            style={WORKSHOP_HUD_SLOTS.mode.hitRect}
-          >
+          <div className="pointer-events-auto absolute" style={WORKSHOP_HUD_SLOTS.mode.hitRect}>
             <button
               type="button"
               onClick={() => {
@@ -189,7 +194,7 @@ export function PhoneWorkshopStage({
               className="w-full h-full rounded-md hover:bg-sky-400/12 cursor-pointer relative"
             >
               <span
-                className={`absolute inset-y-0 left-[31%] right-[3%] flex items-center px-0.5 font-mono font-bold truncate workshop-plaque-text ${
+                className={`absolute inset-y-0 left-[31%] right-[2.5%] flex items-center px-0.5 font-mono font-bold truncate workshop-plaque-text ${
                   state.dayMode === 'planning'
                     ? 'text-sky-200'
                     : state.dayMode === 'work'
@@ -206,7 +211,7 @@ export function PhoneWorkshopStage({
                   initial={{ opacity: 0, y: -4 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -4 }}
-                  className="absolute top-full left-0 mt-1 w-44 rounded-xl bg-[#1E2129] border border-[#FF9F1C]/45 shadow-xl p-1.5 z-50 space-y-1 text-[11px]"
+                  className="absolute top-full left-0 mt-1 w-40 rounded-xl bg-[#1E2129] border border-[#FF9F1C]/45 shadow-xl p-1.5 z-50 space-y-1 text-[11px]"
                 >
                   {(['normal', 'work', 'planning'] as AssistantDayMode[]).map((m) => (
                     <button
@@ -231,10 +236,7 @@ export function PhoneWorkshopStage({
           </div>
 
           {/* Row 2: Active project */}
-          <div
-            className="pointer-events-auto absolute"
-            style={WORKSHOP_HUD_SLOTS.project.hitRect}
-          >
+          <div className="pointer-events-auto absolute" style={WORKSHOP_HUD_SLOTS.project.hitRect}>
             <button
               type="button"
               onClick={() => {
@@ -245,7 +247,7 @@ export function PhoneWorkshopStage({
               className="w-full h-full rounded-md hover:bg-cyan-400/12 cursor-pointer relative"
             >
               <span
-                className={`absolute inset-y-0 left-[31%] right-[3%] flex items-center px-0.5 font-mono font-bold truncate workshop-plaque-text ${
+                className={`absolute inset-y-0 left-[31%] right-[2.5%] flex items-center px-0.5 font-mono font-bold truncate workshop-plaque-text ${
                   activeProj ? 'text-cyan-200' : 'text-[#94A3B8]'
                 }`}
               >
@@ -258,7 +260,7 @@ export function PhoneWorkshopStage({
                   initial={{ opacity: 0, y: -4 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -4 }}
-                  className="absolute top-full left-0 mt-1 w-48 rounded-xl bg-[#1E2129] border border-[#FF9F1C]/45 shadow-xl p-1.5 z-50 space-y-1 text-[11px]"
+                  className="absolute top-full left-0 mt-1 w-44 rounded-xl bg-[#1E2129] border border-[#FF9F1C]/45 shadow-xl p-1.5 z-50 space-y-1 text-[11px]"
                 >
                   {activeProjects.map((p) => (
                     <button
@@ -293,11 +295,8 @@ export function PhoneWorkshopStage({
           </div>
 
           {/* Row 3: GPS location */}
-          <div
-            className="pointer-events-none absolute flex items-center"
-            style={WORKSHOP_HUD_SLOTS.gps.hitRect}
-          >
-            <span className="absolute inset-y-0 left-[31%] right-[3%] flex items-center px-0.5 font-mono font-bold truncate workshop-plaque-text text-emerald-200">
+          <div className="pointer-events-none absolute" style={WORKSHOP_HUD_SLOTS.gps.hitRect}>
+            <span className="absolute inset-y-0 left-[31%] right-[2.5%] flex items-center px-0.5 font-mono font-bold truncate workshop-plaque-text text-emerald-200">
               {state.gpsLabel || 'Włącz GPS'}
             </span>
           </div>
@@ -310,7 +309,11 @@ export function PhoneWorkshopStage({
             style={WORKSHOP_HUD_SLOTS.reminders.hitRect}
             className="pointer-events-auto absolute rounded-md hover:bg-amber-400/14 cursor-pointer"
           >
-            <span className="absolute inset-y-0 left-[61%] right-[3%] flex items-center justify-center font-mono font-extrabold tabular-nums workshop-plaque-num text-amber-300">
+            <span
+              className={`absolute inset-y-0 left-[61%] right-[3%] flex items-center justify-center font-mono font-extrabold tabular-nums workshop-plaque-num ${
+                openRemindersCount > 0 ? 'text-amber-300' : 'text-[#8C96A0]'
+              }`}
+            >
               {openRemindersCount}
             </span>
           </button>
@@ -323,17 +326,37 @@ export function PhoneWorkshopStage({
             style={WORKSHOP_HUD_SLOTS.saved.hitRect}
             className="pointer-events-auto absolute rounded-md hover:bg-emerald-400/14 cursor-pointer"
           >
-            <span className="absolute inset-y-0 left-[59.5%] right-[2.5%] flex items-center justify-center font-mono font-extrabold tabular-nums workshop-plaque-num text-emerald-300">
+            <span
+              className={`absolute inset-y-0 left-[59.5%] right-[2.5%] flex items-center justify-center font-mono font-extrabold tabular-nums workshop-plaque-num ${
+                openSavedCount > 0 ? 'text-emerald-300' : 'text-[#8C96A0]'
+              }`}
+            >
               {openSavedCount}
             </span>
           </button>
 
-          {/* Row 5: Daily Plan badge ("cisza gdy pusto") */}
+          {/* Auxiliary Row 5A: Active SOP Checklist Plaque ("cisza gdy pusto") */}
+          {activeSop && (
+            <button
+              type="button"
+              onClick={() => onOpenInbox('work', 'sop')}
+              style={WORKSHOP_DAILY_PLAN_PLAQUE_RECT}
+              className="pointer-events-auto absolute rounded-lg border bg-[#1C1610]/94 border-[#FF9F1C]/60 px-1.5 flex items-center gap-1 cursor-pointer hover:border-[#FF9F1C]"
+            >
+              <span className="w-1.5 h-1.5 rounded-full bg-[#FF9F1C] animate-pulse shrink-0" aria-hidden="true" />
+              <ClipboardCheck className="w-3 h-3 text-[#FF9F1C] shrink-0" aria-hidden="true" />
+              <span className="font-mono font-extrabold text-[#FDE68A] workshop-plaque-text truncate">
+                SOP {sopDoneCount}/{activeSop.steps.length}
+              </span>
+            </button>
+          )}
+
+          {/* Auxiliary Row 5B: Daily Plan Badge ("cisza gdy pusto") */}
           {openTodayCount > 0 && (
             <button
               type="button"
               onClick={() => onOpenInbox('today')}
-              style={WORKSHOP_DAILY_PLAN_PLAQUE_RECT}
+              style={dailyPlanRect}
               className="pointer-events-auto absolute rounded-lg border bg-[#14181D]/92 border-sky-400/50 px-1.5 flex items-center gap-1 cursor-pointer hover:border-sky-300"
             >
               <span className="w-1.5 h-1.5 rounded-full bg-sky-400 shrink-0" aria-hidden="true" />

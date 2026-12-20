@@ -210,7 +210,7 @@ export function BetaAndDownloadSection() {
               Zapisz się na dostęp do testów
             </h2>
             <p className="text-sm text-[#94A3B8] leading-relaxed">
-              Zgłoszenie zapisuje się w bazie <strong className="text-[#F8FAFC]">Firebase Firestore</strong> (przez chronioną bramkę serwera) i od razu pojawia w Panelu Właściciela do akceptacji jednym kliknięciem.
+              Na stronie wyżej klikasz gotowe scenki pokazowe (bez AI). Aby mówić swobodnie własnym głosem do prawdziwego mózgu Meistra — zapisz się na testy Beta; zgłoszenie zapisze się w <strong className="text-[#F8FAFC]">Firebase Firestore</strong>.
             </p>
           </div>
 

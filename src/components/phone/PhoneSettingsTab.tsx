@@ -278,19 +278,25 @@ export function PhoneSettingsTab({
               <p className="font-bold text-[11px]">
                 Pamięć ({state.memories.length}/25 slotów)
               </p>
-              {state.memories.map((m) => (
-                <div
-                  key={m.id}
-                  className={`rounded-lg px-2 py-1.5 text-[10px] border ${
-                    m.pinned
-                      ? 'bg-[#FF9F1C]/12 border-[#FF9F1C]/45 text-[#FDE68A]'
-                      : 'bg-[#13151A] border-[#2E3340] text-[#94A3B8]'
-                  }`}
-                >
-                  {m.pinned ? '📌 ' : ''}
-                  {m.content}
-                </div>
-              ))}
+              {state.memories.length === 0 ? (
+                <p className="text-[10px] text-[#94A3B8]">
+                  Pamięć jest pusta — uruchom scenkę 09 (Slang / DE), żeby zobaczyć jak powstaje 1-slotowy Słownik slangu.
+                </p>
+              ) : (
+                state.memories.map((m) => (
+                  <div
+                    key={m.id}
+                    className={`rounded-lg px-2 py-1.5 text-[10px] border ${
+                      m.pinned
+                        ? 'bg-[#FF9F1C]/12 border-[#FF9F1C]/45 text-[#FDE68A]'
+                        : 'bg-[#13151A] border-[#2E3340] text-[#94A3B8]'
+                    }`}
+                  >
+                    {m.pinned ? '📌 ' : ''}
+                    {m.content}
+                  </div>
+                ))
+              )}
             </div>
           </div>
         )}

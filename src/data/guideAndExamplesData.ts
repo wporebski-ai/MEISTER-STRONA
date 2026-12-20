@@ -1,42 +1,145 @@
-import type { GuidedTourStep, TalkExample } from '../types/showcase';
+import type { GuidedTourStep } from '../types/showcase';
+
+export interface FeatureModuleInfo {
+  id: string;
+  badge: string;
+  title: string;
+  plainSummary: string;
+  howYouUseIt: string;
+  scenarioId: string;
+}
+
+/** Complete plain-language directory of all 9 Meister capabilities (including SOP!). */
+export const FEATURE_MODULES: FeatureModuleInfo[] = [
+  {
+    id: 'feat-shopping',
+    badge: '01 · Zakupy',
+    title: 'Zakupy z automatycznym sumowaniem',
+    plainSummary:
+      'Materiały i narzędzia przypisane do konkretnej Budowy albo ogólnego Brudnopisu.',
+    howYouUseIt:
+      'Powiedz „jeszcze 5 worków cementu” — Meister sam doda je do poprzednich 10 worków zamiast tworzyć duble.',
+    scenarioId: 'scenario-01',
+  },
+  {
+    id: 'feat-scope',
+    badge: '02 · Zakres prac',
+    title: 'Roboty, obmiary i eksport JSON v1.0',
+    plainSummary:
+      'Lista wykonanych prac i metraży oddzielona od zakupów — gotowa pod wycenę i kosztorys.',
+    howYouUseIt:
+      'W Skrzynce klikasz „JSON” i dostajesz czysty plik ProjectExportContractV1 gotowy pod zewnętrzny kosztorysant.',
+    scenarioId: 'scenario-02',
+  },
+  {
+    id: 'feat-plan-alarm',
+    badge: '03 · Plan i Terminy',
+    title: 'Plan dnia i podwójne budziki lokalne',
+    plainSummary:
+      'Sprawy bez godziny idą na Plan dnia (rozbijane osobno), a Terminy z godziną mają Alarm + Wyprzedzenie.',
+    howYouUseIt:
+      'Zero minutowego pollingu serwera: dzwonki pilnuje lokalny AlarmManager w Androidzie (szanuje Okno ciszy).',
+    scenarioId: 'scenario-03',
+  },
+  {
+    id: 'feat-timer',
+    badge: '04 · Stoper',
+    title: 'Stoper: Praca, Planowanie, Przerwa i Fajrant',
+    plainSummary:
+      'Naraz leci jedna sesja. Przerwa nie wlicza się do pracy, a koniec dnia zwraca gotowy Raport dnia.',
+    howYouUseIt:
+      'Jeśli brakuje wybranej Budowy przy starcie Pracy, Meister dopyta przez Auto-nasłuch i wysunie stalowy zegar u dołu.',
+    scenarioId: 'scenario-04',
+  },
+  {
+    id: 'feat-sop',
+    badge: '05 · Procedury SOP',
+    title: 'Checklisty wykonawcze (Biurko vs Regał)',
+    plainSummary:
+      'Dyktujesz powtarzalne etapy budowy własnymi słowami, a AI układa je w wielokrotnego użytku checklistę.',
+    howYouUseIt:
+      'Na co dzień w rozmowie leży tylko tytuł SOP (0 zbędnych tokenów). Po wywołaniu zapala się tabliczka SOP i odhaczasz kroki.',
+    scenarioId: 'scenario-05',
+  },
+  {
+    id: 'feat-ptt',
+    badge: '06 · Guzik Zello BLE',
+    title: '3 gesty z kieszeni nawet bez ekranu',
+    plainSummary:
+      '1× krótki klik (bez trzymania palca), Przytrzymaj (nie ucina na pauzach) i 2× klik (odsłuch alarmów).',
+    howYouUseIt:
+      'Gdy nie ma zasięgu GSM, nagranie czeka w kolejce offline, a 2× klik gra lokalny WAV „Czysto, brak powiadomień”.',
+    scenarioId: 'scenario-06',
+  },
+  {
+    id: 'feat-car',
+    badge: '07 · Auto HFP + Mapy',
+    title: 'Przejęcie radia FM, Mapy i Muzyka',
+    plainSummary:
+      'W aucie dźwięk przejmuje radio FM przez HFP na czas wypowiedzi i oddaje je po zdaniu. Nagrywa mikrofon telefonu.',
+    howYouUseIt:
+      'Pytasz o skład budowlany, a Meister zostawia klikalne linki Google Maps w czacie i uruchamia Nawigację / Play.',
+    scenarioId: 'scenario-07',
+  },
+  {
+    id: 'feat-places',
+    badge: '08 · Miejsca GPS',
+    title: 'Dwukierunkowy #dom, #firma i #auto',
+    plainSummary:
+      'Pasywny GPS (50 / 80 / 120 m) i domowe Wi-Fi rozpoznają wyjście z domu i powrót — 0 tokenów AI.',
+    howYouUseIt:
+      'Powrót do domu sprawdza wyłącznie sprawy #dom; wyjście wystawia cichy Meldunek z listą na dzisiaj.',
+    scenarioId: 'scenario-08',
+  },
+  {
+    id: 'feat-slang-de',
+    badge: '09 · Slang i PL/DE',
+    title: '1-slotowy Słownik slangu i tryb niemiecki',
+    plainSummary:
+      'Uczy się Twoich powiedzonek w 1 przypiętym wpisie Pamięci (limit 25). W trybie DE mówi po niemiecku, zapisuje po polsku.',
+    howYouUseIt:
+      'Na budowie z niemiecką ekipą przełączasz pigułkę PL/DE — interfejs i baza zostają 100% po polsku.',
+    scenarioId: 'scenario-09',
+  },
+];
 
 export const GUIDED_TOUR_STEPS: GuidedTourStep[] = [
   {
     id: 'tour-readiness',
     stepNumber: '01',
     title: 'Gotowość telefonu 5/5 (1 minuta po instalacji)',
-    summary: 'Zamiast grzebać po menu Androida, doklikujesz 5 zgód w jednym miejscu.',
+    summary: 'Zamiast szukać po menu Androida, doklikujesz 5 zgód w jednym miejscu.',
     details:
-      'Mikrofon, powiadomienia, Bluetooth, pasywny GPS i wyłączenie ubijania baterii. Gdy wszystkie 5 świecą się na bursztynowo — karta sama zwija się do jednej wąskiej belki.',
-    buttonLabel: 'Pokaż Gotowość 5/5 na telefonie',
+      'Mikrofon, powiadomienia, Bluetooth, pasywny GPS i bateria. Gdy wszystkie 5 świecą się na bursztynowo — karta sama zwija się do jednej belki.',
+    buttonLabel: 'Pokaż Gotowość 5/5',
     spotlight: {
       id: 'readiness_card',
       tab: 'settings',
       settingsZone: 'hardware',
       hintTitle: 'Krok 1 · Gotowość 5/5',
-      hintText: 'Kliknij brakującą zgodę baterii, żeby zobaczyć jak karta zwija się sama do 5/5.',
+      hintText: 'Kliknij brakującą zgodę baterii, żeby zobaczyć jak karta zwija się sama.',
     },
   },
   {
     id: 'tour-hud',
     stepNumber: '02',
-    title: 'Panel HUD warsztatu po lewej (zero szukania)',
-    summary: '5 metalowych tabliczek z lampkami od razu mówi, w jakim trybie jedziesz.',
+    title: 'Metalowy panel HUD warsztatu po lewej',
+    summary: '5 tabliczek z lampkami pokazuje od razu tryb, budowę, GPS i liczniki.',
     details:
-      'Góra: Tryb dnia (Normalny / Praca / Planowanie). Niżej: aktywna Budowa, miasto z pasywnego GPS, liczba Terminów oraz otwartych Zakupów i Robót. Pod spodem wyskakuje tabliczka DZIŚ tylko wtedy, gdy coś jest do zrobienia.',
-    buttonLabel: 'Pokaż tabliczki HUD na telefonie',
+      'Na czystej aplikacji lampki są zgaszone i liczniki pokazują 0. Pod panelem wyskakują tylko wtedy, gdy coś czeka: bursztynowa tabliczka SOP oraz niebieskie DZIŚ.',
+    buttonLabel: 'Pokaż panel HUD 1:1',
     spotlight: {
       id: 'hud_panel',
       tab: 'assistant',
-      hintTitle: 'Krok 2 · Metalowy panel HUD',
-      hintText: 'Kliknij tabliczkę Trybu lub Budowy bezpośrednio na panelu po lewej.',
+      hintTitle: 'Krok 2 · Panel HUD 1:1',
+      hintText: 'Klikaj tabliczki Trybu lub Budowy prosto na metalowym panelu po lewej.',
     },
   },
   {
     id: 'tour-gear',
     stepNumber: '03',
     title: 'Mosiężna zębatka → Szybkie opcje pod kciuk',
-    summary: 'Wysuwany od dołu panel jednym kciukiem bez zasłaniania twarzy Meistra.',
+    summary: 'Wysuwany od dołu panel bez zasłaniania twarzy Meistra.',
     details:
       'Przełączasz tam: Nasłuch (Po pytaniu / Ręczny), Język rozmowy (PL / DE), źródło mikrofonu (Słuchawka BT / Telefon) oraz suwak tempa głosu.',
     buttonLabel: 'Otwórz Zębatkę na telefonie',
@@ -45,162 +148,58 @@ export const GUIDED_TOUR_STEPS: GuidedTourStep[] = [
       tab: 'assistant',
       openGear: true,
       hintTitle: 'Krok 3 · Szybkie opcje',
-      hintText: '3 kafelki pod kciuk + suwak tempa + skok do pełnych Ustawień.',
+      hintText: '3 kafelki pod kciuk + suwak tempa + przejście do pełnych Ustawień.',
     },
   },
   {
     id: 'tour-inbox',
     stepNumber: '04',
     title: '2-trybowa Skrzynka: Dziś i Kalendarz | Budowy',
-    summary: 'Wszystko z trasą ułożone dokładnie tam, gdzie szukasz tego wieczorem.',
+    summary: 'Osobno dzisiejsze sprawy, osobno każda Budowa z jej 4 szufladami.',
     details:
-      'Lewy tryb zbiera wszystkie dzisiejsze sprawy, 7-dniowy kalendarz i wyzwalacze #auto/#dom/#firma. Prawy trzyma każdą Budowę osobno (Zakupy, Zakres prac pod JSON v1.0, Stoper, SOP) oraz zwinięte Zakończone na dole.',
+      'Lewy tryb zbiera Plan dnia, kalendarz i tagi #auto/#dom/#firma. Prawy trzyma Zakupy, Zakres (JSON v1.0), Stoper, procedury SOP i zwinięte Zakończone.',
     buttonLabel: 'Pokaż 2-trybową Skrzynkę',
     spotlight: {
       id: 'inbox_switch',
       tab: 'inbox',
       inboxMode: 'today',
       hintTitle: 'Krok 4 · Przełącznik Skrzynki',
-      hintText: 'Przełącz między „Dziś i Kalendarz” a „Budowy” i sprawdź eksport JSON v1.0.',
+      hintText: 'Przełącz między „Dziś i Kalendarz” a „Budowy” i podejrzyj zakładkę SOP.',
     },
   },
   {
     id: 'tour-ptt',
     stepNumber: '05',
-    title: 'Sparuj guzik Zello BLE (3 gesty walkie-talkie)',
-    summary: 'Zablokowany telefon siedzi w kieszeni, a mówisz z przycisku na kurtce lub kierownicy.',
+    title: 'Guzik Zello BLE i radio samochodu (ADR-0007)',
+    summary: 'Telefon zostaje w kieszeni — dźwięk nigdy nie skacze losowo.',
     details:
-      '1× krótki klik (<0,35 s) = mówisz bez trzymania palca (samo kończy po ciszy). Przytrzymaj (≥0,35 s) = nie ucina na pauzach. 2× szybki klik = odczytuje alarm lub mówi „Czysto, brak powiadomień”.',
-    buttonLabel: 'Pokaż sekcję PTT na telefonie',
+      'Tutaj sprawdzasz aktywny router dźwięku (Auto HFP > Słuchawka BT > Głośnik 90%) oraz parujesz przycisk Zello BLE i Domyślnego asystenta Androida.',
+    buttonLabel: 'Pokaż sekcję Sprzęt i PTT',
     spotlight: {
       id: 'ptt_status',
       tab: 'settings',
       settingsZone: 'hardware',
-      hintTitle: 'Krok 5 · Zello BLE PTT & Auto HFP',
-      hintText: 'Tutaj sprawdzisz aktywny router dźwięku i oznaczysz radio samochodu jako Auto ✓.',
+      hintTitle: 'Krok 5 · Zello BLE & Auto HFP',
+      hintText: 'Przełączaj wyjście między Auto HFP, Słuchawką BT i Telefonem 90%.',
     },
   },
   {
     id: 'tour-places',
     stepNumber: '06',
     title: 'Pinezki GPS 50 / 80 / 120 m i Pamięć slangu',
-    summary: 'Dom działa w obie strony na Wi-Fi i GPS — zero cronów, zero drenażu baterii.',
+    summary: 'Zero cronów i ciągłego GPS — bateria trzyma cały dzień.',
     details:
-      'Przy wyjściu z domu Meister wystawia listę na dziś, a po powrocie sprawdza wyłącznie sprawy #dom. Poniżej masz swoją Pamięć (maks. 25 wpisów) i 1-slotowy Słownik slangu.',
+      'Dom działa w obie strony na Wi-Fi i pasywnym GPS. Poniżej w Pamięci (maks. 25 wpisów) siedzi Twój osobisty, 1-slotowy Słownik slangu.',
     buttonLabel: 'Pokaż Miejsca i Pamięć',
     spotlight: {
       id: 'places_radius',
       tab: 'settings',
       settingsZone: 'places',
       hintTitle: 'Krok 6 · Zapisane miejsca GPS',
-      hintText: 'Klikaj promień 50 / 80 / 120 m i podejrzyj scalany Słownik slangu.',
+      hintText: 'Wybierz promień 50 / 80 / 120 m i zobacz przypięty Słownik slangu.',
     },
   },
 ];
-
-export const TALK_EXAMPLES: TalkExample[] = [
-  {
-    id: 'ex-1',
-    category: 'Zakupy i obmiary',
-    phrase: '„Dopisz u Rubiego jeszcze 5 worków cementu i tarczę 230.”',
-    outcome: 'Sumuje ilość cementu (10 → 15 worków) i dopisuje tarczę.',
-    listenAfter: false,
-    scenarioId: 'scenario-01',
-  },
-  {
-    id: 'ex-2',
-    category: 'Zakupy i obmiary',
-    phrase: '„Do zakresu prac u Kowalskiego wrzuć 18 metrów obrzeża.”',
-    outcome: 'Trafia do Zakresu prac pod kosztorys JSON v1.0 (nie miesza się z Zakupami).',
-    listenAfter: false,
-  },
-  {
-    id: 'ex-3',
-    category: 'Plan i Terminy',
-    phrase: '„Zatankować białego i oddać kartę Rubiemu, jutro 10:00 odbiór kostki — przypomnij 30 min wcześniej.”',
-    outcome: 'Rozbija na 2 osobne punkty Planu dnia + podwójny dzwonek (09:30 i 10:00).',
-    listenAfter: false,
-    scenarioId: 'scenario-03',
-  },
-  {
-    id: 'ex-4',
-    category: 'Plan i Terminy',
-    phrase: '„W domu sprawdź fakturę z hurtowni za kruszywo.”',
-    outcome: 'Przypina tag #dom — odezwie się cicho dopiero po powrocie do domu.',
-    listenAfter: false,
-    scenarioId: 'scenario-06',
-  },
-  {
-    id: 'ex-5',
-    category: 'Stoper i Fajrant',
-    phrase: '„Odpal czas na układanie obrzeży.” (bez wybranej budowy)',
-    outcome: 'Pyta „Na której budowie?” i sam otwiera mikrofon po „ti-dit!”.',
-    listenAfter: true,
-    scenarioId: 'scenario-02',
-  },
-  {
-    id: 'ex-6',
-    category: 'Stoper i Fajrant',
-    phrase: '„Koniec na dziś, zwijamy się.”',
-    outcome: 'Zamyka stoper, wraca do trybu normalnego i podaje sumę godzin dnia.',
-    listenAfter: false,
-  },
-  {
-    id: 'ex-7',
-    category: 'W aucie i Mapy',
-    phrase: '„Znajdź skład budowlany koło Leimen, odpal nawigację i puść muzykę.”',
-    outcome: 'Przejmuje radio FM przez HFP, dodaje linki Google Maps i uruchamia Play.',
-    listenAfter: false,
-    scenarioId: 'scenario-05',
-  },
-  {
-    id: 'ex-8',
-    category: 'W aucie i Mapy',
-    phrase: '„Meister, mów głośniej” / „Ustaw głośność na 50%.”',
-    outcome: 'Zmienia głośność głosowo i nie cofa jej po zakończeniu wypowiedzi.',
-    listenAfter: false,
-  },
-  {
-    id: 'ex-9',
-    category: 'Slang i PL/DE',
-    phrase: '„Jak mówię idę na szluga, to znaczy włącz przerwę na 15 minut.”',
-    outcome: 'Odpala przerwę 15 min i scala „szlug = przerwa” w 1 slot Pamięci.',
-    listenAfter: false,
-    scenarioId: 'scenario-07',
-  },
-  {
-    id: 'ex-10',
-    category: 'Slang i PL/DE',
-    phrase: '„Wir brauchen noch zwanzig Sack Estrichbeton bei Rubi.” (tryb DE)',
-    outcome: 'Odpowiada po niemiecku, ale zapisuje po polsku: Beton jastrychowy — 20 worków.',
-    listenAfter: false,
-    scenarioId: 'scenario-08',
-  },
-  {
-    id: 'ex-11',
-    category: 'Cisza i Auto-nasłuch',
-    phrase: '„Dzięki, na razie” / „Spokój” / „Wyłącz mikrofon.”',
-    outcome: 'Natychmiast zamyka mikrofon — zero otwierania nasłuchu po pożegnaniu.',
-    listenAfter: false,
-  },
-  {
-    id: 'ex-12',
-    category: 'Cisza i Auto-nasłuch',
-    phrase: '„Zapisałeś to?” (pytanie kontrolne)',
-    outcome: 'Odpowiada krótko bez tworzenia śmieciowego zadania w Planie dnia.',
-    listenAfter: true,
-  },
-];
-
-export const TALK_CATEGORIES = [
-  'Wszystkie',
-  'Zakupy i obmiary',
-  'Plan i Terminy',
-  'Stoper i Fajrant',
-  'W aucie i Mapy',
-  'Slang i PL/DE',
-  'Cisza i Auto-nasłuch',
-] as const;
 
 export interface HardwareVariant {
   id: string;

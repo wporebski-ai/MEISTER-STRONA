@@ -62,17 +62,16 @@ export function PhoneInboxTab({
 
   const activeProjects = state.projects.filter((p) => p.status === 'active');
   const closedProjects = state.projects.filter((p) => p.status === 'closed');
-  const selectedProjId = state.activeProjectId && activeProjects.some((p) => p.id === state.activeProjectId)
-    ? state.activeProjectId
-    : activeProjects[0]?.id ?? 'rubi';
+  const selectedProjId =
+    state.activeProjectId && activeProjects.some((p) => p.id === state.activeProjectId)
+      ? state.activeProjectId
+      : activeProjects[0]?.id ?? 'draft';
 
   const visibleDaily = state.dailyTasks.filter(
-    (t) =>
-      t.dayOffset === selectedDay && (tagFilter === 'all' || t.tag === tagFilter)
+    (t) => t.dayOffset === selectedDay && (tagFilter === 'all' || t.tag === tagFilter)
   );
   const visibleReminders = state.reminders.filter(
-    (r) =>
-      r.dayOffset === selectedDay && (tagFilter === 'all' || r.tag === tagFilter)
+    (r) => r.dayOffset === selectedDay && (tagFilter === 'all' || r.tag === tagFilter)
   );
 
   const projectShopping = state.shopping.filter((i) => i.projectId === selectedProjId);
@@ -334,28 +333,34 @@ export function PhoneInboxTab({
 
             {buildTab === 'shopping' && (
               <div className="space-y-1.5">
-                {projectShopping.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => onToggleShoppingItem(item.id)}
-                    className="w-full text-left rounded-xl bg-[#1E2129] border border-[#2E3340] px-2.5 py-2 flex items-center justify-between gap-2 cursor-pointer"
-                  >
-                    <span className="inline-flex items-center gap-2 min-w-0">
-                      {item.done ? (
-                        <CheckCircle2 className="w-4 h-4 text-[#FF9F1C] shrink-0" aria-hidden="true" />
-                      ) : (
-                        <Circle className="w-4 h-4 text-[#94A3B8] shrink-0" aria-hidden="true" />
-                      )}
-                      <span className={`truncate text-[11.5px] ${item.done ? 'line-through text-[#94A3B8]' : ''}`}>
-                        {item.name}
+                {projectShopping.length === 0 ? (
+                  <p className="rounded-xl bg-[#1E2129]/60 border border-[#2E3340] px-3 py-2.5 text-[11px] text-[#94A3B8]">
+                    Lista zakupów jest pusta — uruchom scenkę 01 (Zakupy) albo dopisz pozycję niżej.
+                  </p>
+                ) : (
+                  projectShopping.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => onToggleShoppingItem(item.id)}
+                      className="w-full text-left rounded-xl bg-[#1E2129] border border-[#2E3340] px-2.5 py-2 flex items-center justify-between gap-2 cursor-pointer"
+                    >
+                      <span className="inline-flex items-center gap-2 min-w-0">
+                        {item.done ? (
+                          <CheckCircle2 className="w-4 h-4 text-[#FF9F1C] shrink-0" aria-hidden="true" />
+                        ) : (
+                          <Circle className="w-4 h-4 text-[#94A3B8] shrink-0" aria-hidden="true" />
+                        )}
+                        <span className={`truncate text-[11.5px] ${item.done ? 'line-through text-[#94A3B8]' : ''}`}>
+                          {item.name}
+                        </span>
                       </span>
-                    </span>
-                    <span className="font-mono text-[11px] font-bold text-[#FDE68A] shrink-0">
-                      {item.quantity} {item.unit}
-                    </span>
-                  </button>
-                ))}
+                      <span className="font-mono text-[11px] font-bold text-[#FDE68A] shrink-0">
+                        {item.quantity} {item.unit}
+                      </span>
+                    </button>
+                  ))
+                )}
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();
@@ -385,22 +390,28 @@ export function PhoneInboxTab({
 
             {buildTab === 'scope' && (
               <div className="space-y-1.5">
-                {projectScope.map((s) => (
-                  <div
-                    key={s.id}
-                    className="rounded-xl bg-[#1E2129] border border-[#2E3340] px-2.5 py-2 flex items-center justify-between gap-2"
-                  >
-                    <div className="min-w-0">
-                      <p className="text-[11.5px] font-medium truncate">{s.title}</p>
-                      <p className="text-[9.5px] font-mono text-[#94A3B8]">
-                        source: {s.source}
-                      </p>
+                {projectScope.length === 0 ? (
+                  <p className="rounded-xl bg-[#1E2129]/60 border border-[#2E3340] px-3 py-2.5 text-[11px] text-[#94A3B8]">
+                    Brak pozycji w Zakresie prac — uruchom scenkę 02 (Zakres prac i JSON v1.0).
+                  </p>
+                ) : (
+                  projectScope.map((s) => (
+                    <div
+                      key={s.id}
+                      className="rounded-xl bg-[#1E2129] border border-[#2E3340] px-2.5 py-2 flex items-center justify-between gap-2"
+                    >
+                      <div className="min-w-0">
+                        <p className="text-[11.5px] font-medium truncate">{s.title}</p>
+                        <p className="text-[9.5px] font-mono text-[#94A3B8]">
+                          source: {s.source}
+                        </p>
+                      </div>
+                      <span className="font-mono font-bold text-[11px] text-[#FF9F1C] shrink-0">
+                        {s.measure}
+                      </span>
                     </div>
-                    <span className="font-mono font-bold text-[11px] text-[#FF9F1C] shrink-0">
-                      {s.measure}
-                    </span>
-                  </div>
-                ))}
+                  ))
+                )}
               </div>
             )}
 
@@ -412,7 +423,9 @@ export function PhoneInboxTab({
                     <p className="font-bold text-[12px]">{state.activeSession.taskTitle}</p>
                   </div>
                 ) : (
-                  <p className="text-[11px] text-[#94A3B8]">Brak aktywnego stopera — uruchom scenariusz 02 lub 07.</p>
+                  <p className="rounded-xl bg-[#1E2129]/60 border border-[#2E3340] px-3 py-2.5 text-[11px] text-[#94A3B8]">
+                    Brak aktywnego stopera — uruchom scenkę 04 (Stoper) lub 09 (Przerwa).
+                  </p>
                 )}
                 {projectSessions.map((sess) => (
                   <div
@@ -430,31 +443,37 @@ export function PhoneInboxTab({
 
             {buildTab === 'sop' && (
               <div className="space-y-2">
-                {state.sops.map((sop) => (
-                  <div
-                    key={sop.id}
-                    className="rounded-xl bg-[#1E2129] border border-[#2E3340] p-2.5 space-y-1.5"
-                  >
-                    <p className="text-[11.5px] font-bold text-[#FDE68A]">{sop.title}</p>
-                    {sop.steps.map((step) => (
-                      <button
-                        key={step.id}
-                        type="button"
-                        onClick={() => onToggleSopStep(sop.id, step.id)}
-                        className="w-full text-left flex items-start gap-1.5 text-[11px] cursor-pointer"
-                      >
-                        {step.done ? (
-                          <CheckCircle2 className="w-3.5 h-3.5 text-[#FF9F1C] shrink-0 mt-0.5" aria-hidden="true" />
-                        ) : (
-                          <Circle className="w-3.5 h-3.5 text-[#94A3B8] shrink-0 mt-0.5" aria-hidden="true" />
-                        )}
-                        <span className={step.done ? 'line-through text-[#94A3B8]' : 'text-[#F8FAFC]'}>
-                          {step.text}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                ))}
+                {state.sops.length === 0 ? (
+                  <p className="rounded-xl bg-[#1E2129]/60 border border-[#2E3340] px-3 py-2.5 text-[11px] text-[#94A3B8]">
+                    Brak zapisanych procedur SOP — uruchom scenkę 05 (Procedura SOP), żeby zobaczyć checklistę.
+                  </p>
+                ) : (
+                  state.sops.map((sop) => (
+                    <div
+                      key={sop.id}
+                      className="rounded-xl bg-[#1E2129] border border-[#FF9F1C]/35 p-2.5 space-y-1.5"
+                    >
+                      <p className="text-[11.5px] font-bold text-[#FDE68A]">{sop.title}</p>
+                      {sop.steps.map((step) => (
+                        <button
+                          key={step.id}
+                          type="button"
+                          onClick={() => onToggleSopStep(sop.id, step.id)}
+                          className="w-full text-left flex items-start gap-1.5 text-[11px] cursor-pointer"
+                        >
+                          {step.done ? (
+                            <CheckCircle2 className="w-3.5 h-3.5 text-[#FF9F1C] shrink-0 mt-0.5" aria-hidden="true" />
+                          ) : (
+                            <Circle className="w-3.5 h-3.5 text-[#94A3B8] shrink-0 mt-0.5" aria-hidden="true" />
+                          )}
+                          <span className={step.done ? 'line-through text-[#94A3B8]' : 'text-[#F8FAFC]'}>
+                            {step.text}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  ))
+                )}
               </div>
             )}
 

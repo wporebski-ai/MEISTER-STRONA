@@ -1,8 +1,8 @@
 import { ArrowDown, ShieldCheck, Smartphone, Zap } from 'lucide-react';
 import { BetaAndDownloadSection } from './components/BetaAndDownloadSection';
+import { FeaturesOverviewSection } from './components/FeaturesOverviewSection';
 import { GuidedTourSection } from './components/GuidedTourSection';
 import { HardwareEcosystemSection } from './components/HardwareEcosystemSection';
-import { HowToTalkSection } from './components/HowToTalkSection';
 import { Navbar } from './components/Navbar';
 import { PhoneSimulatorFrame } from './components/phone/PhoneSimulatorFrame';
 import { ScenarioDeckPanel } from './components/ScenarioDeckPanel';
@@ -33,44 +33,86 @@ export function App() {
       />
 
       <main id="start">
-        <section className="mx-auto max-w-[1220px] px-4 sm:px-6 pt-8 sm:pt-12 pb-14">
-          <div className="max-w-3xl space-y-4 mb-8 sm:mb-10">
+        <section className="mx-auto max-w-[1220px] px-4 sm:px-6 pt-6 sm:pt-10 pb-12">
+          {/* Ultra-clear 3-step Hero for first-time visitors */}
+          <div className="max-w-3xl space-y-4 mb-6 sm:mb-8">
             <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono">
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#FF9F1C]/15 border border-[#FF9F1C]/45 text-[#FDE68A] font-bold">
                 <Zap className="w-3 h-3 text-[#FF9F1C]" aria-hidden="true" />
-                <span>Wydanie V3 Testers · Bursztyn &amp; Czerń</span>
+                <span>Pokazówka bez AI · Gotowe scenki</span>
               </span>
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#1E2129] border border-[#2E3340] text-[#94A3B8]">
                 <Smartphone className="w-3 h-3 text-[#FF9F1C]" aria-hidden="true" />
-                <span>Interaktywny telefon 1:1 bez logowania</span>
+                <span>Pusty telefon jak po instalacji</span>
               </span>
             </div>
 
             <h1 className="font-display text-3xl sm:text-5xl font-extrabold tracking-tight leading-[1.08] text-[#F8FAFC]">
-              Głosowy asystent do roboty w terenie.{' '}
+              Głosowy asystent na budowę i do ogrodu.{' '}
               <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#FF9F1C] via-[#FBBF24] to-[#F97316]">
-                Ręce wolne, łeb spokojny.
+                Ręce wolne, zero klikania.
               </span>
             </h1>
 
             <p className="text-sm sm:text-base text-[#94A3B8] max-w-2xl leading-relaxed">
-              Telefon siedzi w kieszeni, mówisz przez guzik Zello BLE albo słuchawkę BT. Meister rozkłada Zakupy, Zakres prac, Terminy, Stoper, Mapy i Meldunki miejsc dokładnie tam, gdzie ich szukasz — poniżej masz żywy ekran aplikacji do przeklikania.
+              Na żywo w APK mówisz własnym głosem do AI z kieszeni lub auta. Poniżej masz{' '}
+              <strong className="text-[#F8FAFC]">czystą aplikację startową</strong> — kliknij pigułkę z numerem scenki tuż nad telefonem, żeby zobaczyć jak wypełnia się sama.
             </p>
 
-            <div className="flex flex-wrap items-center gap-2.5 pt-1">
+            {/* Quick 3-step visual strip */}
+            <div className="flex flex-wrap items-center gap-2 text-[11.5px] font-semibold">
+              <span className="rounded-xl bg-[#1E2129] border border-[#2E3340] px-3 py-1.5 text-[#F8FAFC]">
+                <strong className="text-[#FF9F1C]">1.</strong> Kliknij scenkę poniżej
+              </span>
+              <span className="text-[#FF9F1C]" aria-hidden="true">→</span>
+              <span className="rounded-xl bg-[#1E2129] border border-[#2E3340] px-3 py-1.5 text-[#F8FAFC]">
+                <strong className="text-[#FF9F1C]">2.</strong> Sprawdź Skrzynkę i SOP
+              </span>
+              <span className="text-[#FF9F1C]" aria-hidden="true">→</span>
               <a
                 href="#beta-pobierz"
-                className="min-h-[44px] px-5 rounded-2xl wp-brand-gradient text-xs sm:text-sm font-bold inline-flex items-center gap-2"
+                className="rounded-xl wp-brand-gradient px-3 py-1.5 inline-flex items-center gap-1"
               >
-                <span>Pobierz meister.apk / Beta</span>
-                <ArrowDown className="w-4 h-4" aria-hidden="true" />
+                <span><strong>3.</strong> Chcesz prawdziwe AI? Dołącz do Bety</span>
+                <ArrowDown className="w-3.5 h-3.5" aria-hidden="true" />
               </a>
-              <a
-                href="#przewodnik"
-                className="min-h-[44px] px-5 rounded-2xl bg-[#1E2129] border border-[#2E3340] hover:border-[#FF9F1C]/60 text-xs sm:text-sm font-bold text-[#F8FAFC] inline-flex items-center gap-2"
-              >
-                <span>Przewodnik krok po kroku</span>
-              </a>
+            </div>
+          </div>
+
+          {/* Sticky-style Mobile Scene Pills directly ABOVE the phone frame so mobile users never lose context */}
+          <div className="mb-4 space-y-1.5">
+            <p className="text-[10.5px] font-mono uppercase tracking-wider text-[#94A3B8]">
+              Wybierz scenkę (zobaczysz efekt od razu w telefonie):
+            </p>
+            <div
+              role="tablist"
+              aria-label="Szybki wybór scenki pokazowej"
+              className="flex gap-1.5 overflow-x-auto studio-scroll pb-1.5"
+            >
+              {DEMO_SCENARIOS.map((sc) => {
+                const active = sim.activeScenarioId === sc.id;
+                return (
+                  <button
+                    key={sc.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    disabled={sim.isBusy && !active}
+                    onClick={(e) => {
+                      e.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+                      void sim.runScenario(sc);
+                    }}
+                    className={`amber-underline-tab shrink-0 min-h-[38px] px-3 rounded-xl border text-[11.5px] font-bold cursor-pointer transition-colors disabled:opacity-55 ${
+                      active
+                        ? 'bg-[#FF9F1C]/20 border-[#FF9F1C] text-[#FDE68A]'
+                        : 'bg-[#1E2129] border-[#2E3340] text-[#F8FAFC] hover:border-[#FF9F1C]/60'
+                    }`}
+                  >
+                    <span className="font-mono text-[#FF9F1C] mr-1">{sc.number}</span>
+                    <span>{sc.shortLabel}</span>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
@@ -78,11 +120,14 @@ export function App() {
             <div className="lg:sticky lg:top-20">
               <PhoneSimulatorFrame
                 state={sim.phoneState}
+                scenarios={DEMO_SCENARIOS}
+                activeScenarioId={sim.activeScenarioId}
                 activeTab={sim.activeTab}
                 inboxMode={sim.inboxMode}
                 buildTab={sim.buildTab}
                 settingsZone={sim.settingsZone}
                 gearOpen={sim.gearOpen}
+                scenePickerOpen={sim.scenePickerOpen}
                 mood={sim.mood}
                 viseme={sim.viseme}
                 mouthLevel={sim.mouthLevel}
@@ -97,6 +142,8 @@ export function App() {
                 onChangeBuildTab={sim.setBuildTab}
                 onChangeSettingsZone={sim.setSettingsZone}
                 onSetGearOpen={sim.setGearOpen}
+                onSetScenePickerOpen={sim.setScenePickerOpen}
+                onSelectScenario={(sc) => void sim.runScenario(sc)}
                 onToggleMute={() => sim.setSoundMuted((m) => !m)}
                 onResetDemo={sim.resetDemo}
                 onSelectDayMode={(mode: AssistantDayMode) =>
@@ -156,8 +203,6 @@ export function App() {
                 onChangeTtsSpeed={(speed) =>
                   sim.setPhoneState((prev) => ({ ...prev, ttsSpeed: speed }))
                 }
-                onSubmitLocalText={sim.handleSubmitLocalText}
-                onTriggerNextScenario={sim.triggerNextScenario}
                 onToggleDailyTask={(id) =>
                   sim.setPhoneState((prev) => ({
                     ...prev,
@@ -265,12 +310,12 @@ export function App() {
           </div>
         </section>
 
+        <FeaturesOverviewSection onRunScenarioById={sim.runScenarioById} />
+
         <GuidedTourSection
           activeSpotlightId={sim.spotlight?.id ?? null}
           onFocusSpotlight={sim.handleFocusSpotlight}
         />
-
-        <HowToTalkSection onRunScenarioById={sim.runScenarioById} />
 
         <HardwareEcosystemSection />
 
@@ -282,7 +327,7 @@ export function App() {
           <p className="inline-flex items-center gap-1.5">
             <ShieldCheck className="w-4 h-4 text-[#FF9F1C]" aria-hidden="true" />
             <span>
-              Meister · osobna strona pokazowa na Vercel (0 zużycia limitów Gemini/TTS)
+              Meister · osobna pokazówka na Vercel (0 zużycia API Gemini/TTS)
             </span>
           </p>
           <p className="font-mono text-[11px]">

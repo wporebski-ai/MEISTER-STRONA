@@ -20,6 +20,11 @@ export function PhoneHistoryTab({ entries, onRevertEntry }: PhoneHistoryTabProps
       </div>
 
       <div className="flex-1 min-h-0 overflow-y-auto studio-scroll px-3 py-3 space-y-2">
+        {entries.length === 0 && (
+          <p className="rounded-xl bg-[#1E2129]/60 border border-[#2E3340] px-3 py-2.5 text-[11px] text-[#94A3B8]">
+            Historia jest pusta — uruchom dowolną scenkę, żeby zobaczyć zapis i przycisk „Cofnij”.
+          </p>
+        )}
         {entries.map((entry) => (
           <div
             key={entry.id}

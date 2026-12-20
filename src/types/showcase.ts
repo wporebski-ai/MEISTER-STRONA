@@ -157,19 +157,19 @@ export interface SimSavedPlace {
 
 /** Snapshot used by History "Cofnij" (omits history itself to avoid recursion). */
 export interface SimStateSnapshot {
+  projects: SimProject[];
   activeProjectId: string | null;
   dayMode: AssistantDayMode;
   shopping: SimShoppingItem[];
   scope: SimScopeItem[];
   dailyTasks: SimDailyTask[];
   reminders: SimTimedReminder[];
+  sops: SimSop[];
   activeSession: SimWorkSession | null;
   memories: SimMemoryItem[];
 }
 
 export interface SimPhoneState extends SimStateSnapshot {
-  projects: SimProject[];
-  sops: SimSop[];
   completedSessions: SimWorkSession[];
   messages: SimChatMessage[];
   history: SimHistoryEntry[];
@@ -229,6 +229,7 @@ export interface ScenarioStep {
 export interface DemoScenario {
   id: string;
   number: string;
+  shortLabel: string;
   badge: string;
   title: string;
   situation: string;

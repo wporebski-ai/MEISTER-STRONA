@@ -1,18 +1,19 @@
-SLOTY PRÓBEK GŁOSU DLA SCENARIUSZY (0 zużycia API TTS)
+SLOTY PRÓBEK GŁOSU DLA 9 SCENEK POKAZOWYCH (0 zużycia API TTS)
 
 Po wyborze docelowego silnika głosu (np. ElevenLabs / Fish Audio) wrzuć do tego
-folderu pliki MP3 o poniższych nazwach. Symulator telefonu na stronie wykryje je
-automatycznie i zamiast cichej symulacji wizemów odtworzy prawdziwy głos Meistra
-z żywą synchronizacją ruchu ust i bursztynowej Linii Stanu:
+folderu pliki MP3 o poniższych nazwach. Symulator telefonu wykryje je
+automatycznie i odtworzy prawdziwy głos Meistra z żywą synchronizacją ruchu ust
+i bursztynowej Linii Stanu:
 
-- scenario-01.mp3  -> Zakupy w biegu + auto-sumowanie worków u Rubiego
-- scenario-02.mp3  -> Stoper bez budowy (dopytanie + Auto-nasłuch)
-- scenario-03.mp3  -> 2 sprawy w jednym zdaniu + Termin z podwójnym dzwonkiem
-- scenario-04.mp3  -> Guzik Zello BLE (3 gesty; używa też /audio/system/meister_no_notifications.wav)
-- scenario-05.mp3  -> Bluetooth w aucie (#auto HFP) + Mapy i Muzyka
-- scenario-06.mp3  -> Dwukierunkowy #dom (wyjście rano vs powrót na Wi-Fi)
-- scenario-07.mp3  -> Nauka własnego slangu na żywo (szlug = przerwa)
-- scenario-08.mp3  -> Tryb PL/DE z pracownikiem na budowie
+- scenario-01.mp3  -> Zakupy z auto-sumowaniem (budowa Kowalski)
+- scenario-02.mp3  -> Zakres prac i obmiary (eksport JSON v1.0)
+- scenario-03.mp3  -> Plan dnia (2 sprawy) + podwójny budzik Terminu
+- scenario-04.mp3  -> Stoper bez wybranej budowy + Auto-nasłuch
+- scenario-05.mp3  -> Procedura SOP (checklista kroków na budowie)
+- scenario-06.mp3  -> Guzik Zello BLE w kieszeni (2x klik; gra też /audio/system/meister_no_notifications.wav)
+- scenario-07.mp3  -> Bluetooth w aucie (#auto HFP) + Mapy Wrocław i Muzyka
+- scenario-08.mp3  -> Dwukierunkowy #dom (powrót na Wi-Fi / wyjście rano)
+- scenario-09.mp3  -> Własny slang (1 slot Pamięci) + tryb PL/DE u Nowaka
 
-Bez tych plików strona działa w pełni płynnie: animuje usta z 6 wizemów i falę głosu
-deterministycznie z tekstu, a dla alarmów i 2x klik PTT gra prawdziwe pliki z APK.
+Bez tych plików strona działa płynnie z animacją 6 wizemów ust i fali głosu,
+a dla 2x klik PTT i alarmów gra prawdziwe pliki WAV/MP3 z APK.
