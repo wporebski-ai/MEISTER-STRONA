@@ -1,0 +1,334 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Archivo", "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+:root {
+  --wp-bg: #13151A;
+  --wp-surface-lowest: #0E1014;
+  --wp-surface-low: #1E2129;
+  --wp-surface: #252932;
+  --wp-surface-high: #2C313D;
+  --wp-border: #2E3340;
+  --wp-text: #F8FAFC;
+  --wp-text-muted: #94A3B8;
+  --wp-amber: #FF9F1C;
+  --wp-orange: #F97316;
+  --wp-ink: #13151A;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--wp-bg);
+    color: var(--wp-text);
+    scroll-behavior: smooth;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+}
+
+/* Industrial Amber & Black palette (02) */
+.wp-brand-gradient {
+  background-image: linear-gradient(135deg, #FF9F1C 0%, #F97316 100%);
+  color: #13151A;
+}
+
+.wp-brand-gradient-subtle {
+  background-image: linear-gradient(
+    135deg,
+    rgba(255, 159, 28, 0.16) 0%,
+    rgba(249, 115, 22, 0.12) 100%
+  );
+}
+
+/* Accessible visually hidden helper for live announcements */
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+/* Accessible tab indicator driven by aria-selected (never color alone) */
+[role="tab"].amber-underline-tab {
+  position: relative;
+}
+
+[role="tab"].amber-underline-tab[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 10px 0;
+  border-block-end: 2.5px solid var(--wp-amber);
+  border-radius: 9999px;
+}
+
+/* Deferred form validation styling (:user-invalid / :user-valid + fallback) */
+.beta-input {
+  border: 1px solid #2E3340;
+  background-color: #13151A;
+  color: #F8FAFC;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.beta-input:focus-visible {
+  outline: 2px solid #FF9F1C;
+  outline-offset: 1px;
+  border-color: #FF9F1C;
+}
+
+.beta-error-msg {
+  display: none;
+  color: #FDA4AF;
+  font-size: 0.75rem;
+  margin-top: 0.3rem;
+}
+
+.beta-input:is(:user-invalid, .user-invalid-fallback) {
+  border-color: #F43F5E;
+  background-color: rgba(244, 63, 94, 0.08);
+}
+
+.beta-input:is(:user-invalid, .user-invalid-fallback) + .beta-error-msg {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.beta-input:is(:user-valid, .user-valid-fallback) {
+  border-color: rgba(255, 159, 28, 0.65);
+}
+
+/* Ambient workshop hero background grid */
+.meister-grid-bg {
+  background-image:
+    radial-gradient(ellipse 65% 45% at 22% 18%, rgba(255, 159, 28, 0.13) 0%, transparent 65%),
+    radial-gradient(ellipse 55% 40% at 84% 35%, rgba(249, 115, 22, 0.09) 0%, transparent 65%),
+    linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 40px 40px, 40px 40px;
+}
+
+/* Avatar idle/listen/think/shock motion */
+@keyframes sageFloat {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(-5px) rotate(0.7deg); }
+}
+
+@keyframes sageThink {
+  0%, 100% { transform: translateY(0px) rotate(-2deg) scale(1); }
+  50% { transform: translateY(-3px) rotate(2deg) scale(1.012); }
+}
+
+@keyframes sageListen {
+  0%, 100% { transform: translateY(0px) rotate(-1.2deg) scale(1.025); }
+  50% { transform: translateY(-2.5px) rotate(1.2deg) scale(1.045); }
+}
+
+@keyframes sageShock {
+  0% { transform: scale(1); }
+  32% { transform: scale(1.022, 0.992) translateY(-1.5px); }
+  65% { transform: scale(0.996, 1.008); }
+  100% { transform: scale(1.01); }
+}
+
+.animate-sage-float { animation: sageFloat 3.6s ease-in-out infinite; }
+.animate-sage-think { animation: sageThink 2.2s ease-in-out infinite; }
+.animate-sage-listen { animation: sageListen 1.8s ease-in-out infinite; }
+.animate-sage-shock { animation: sageShock 0.42s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+.sage-warm-lighting {
+  filter: sepia(0.24) hue-rotate(-9deg) saturate(1.13) brightness(0.95) contrast(1.05)
+    drop-shadow(-4px 8px 14px rgba(14, 8, 4, 0.52));
+}
+
+/* Diegetic 1:1 workshop HUD container & lamp ignition animations */
+.workshop-stage-container {
+  container-type: inline-size;
+}
+
+@keyframes workshopLampIgnite {
+  0% { opacity: 0; filter: brightness(0.75) saturate(0.9); }
+  28% { opacity: 1; filter: brightness(1.42) saturate(1.24); }
+  58% { opacity: 0.94; filter: brightness(1.12) saturate(1.08); }
+  100% { opacity: 1; filter: brightness(1.04) saturate(1.04); }
+}
+
+@keyframes workshopLampGlowPulse {
+  0%, 100% { opacity: 0.42; transform: scale(0.98); }
+  50% { opacity: 0.72; transform: scale(1.05); }
+}
+
+@keyframes workshopTileIgnite {
+  0% { filter: brightness(0.92); transform: scale(0.975); }
+  40% { filter: brightness(1.36); transform: scale(1.015); }
+  100% { filter: brightness(1); transform: scale(1); }
+}
+
+.workshop-lamp-layer {
+  opacity: 0;
+  transition: opacity 280ms cubic-bezier(0.16, 1, 0.3, 1), filter 280ms ease-out;
+  will-change: opacity, filter;
+}
+
+.workshop-lamp-layer-lit {
+  opacity: 1;
+  animation: workshopLampIgnite 520ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.workshop-lamp-halo {
+  opacity: 0;
+  transition: opacity 320ms ease-out;
+}
+
+.workshop-lamp-halo-lit {
+  animation: workshopLampGlowPulse 3.4s ease-in-out infinite;
+}
+
+.workshop-tile-ignite {
+  animation: workshopTileIgnite 260ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.workshop-plaque-text {
+  font-size: clamp(7.5px, 2.3cqw, 11.5px);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.92);
+}
+
+.workshop-plaque-num {
+  font-size: clamp(10.5px, 3.35cqw, 16.5px);
+  line-height: 1;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95);
+}
+
+.workshop-timer-container {
+  container-type: inline-size;
+}
+
+.workshop-timer-clock-text {
+  font-size: clamp(9.5px, 3.8cqw, 16px);
+  line-height: 1;
+  letter-spacing: 0.04em;
+  text-shadow: 0 0 8px rgba(251, 191, 36, 0.45), 0 1px 2px rgba(0, 0, 0, 0.95);
+}
+
+.workshop-timer-name-text {
+  font-size: clamp(8.5px, 2.95cqw, 13px);
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
+}
+
+/* 4-state Interactive Horizon Line (0% CPU in silence) */
+@keyframes wpHorizonListenBreathe {
+  0%, 100% { opacity: 0.72; filter: brightness(0.95); }
+  50% { opacity: 1; filter: brightness(1.18); }
+}
+
+@keyframes wpHorizonThinkShimmer {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 220% 50%; }
+}
+
+.wp-horizon-idle {
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    rgba(46, 51, 64, 0) 0%,
+    rgba(46, 51, 64, 0.85) 20%,
+    rgba(255, 159, 28, 0.34) 50%,
+    rgba(46, 51, 64, 0.85) 80%,
+    rgba(46, 51, 64, 0) 100%
+  );
+}
+
+.wp-horizon-listening {
+  height: 3px;
+  background: linear-gradient(90deg, #FF9F1C 0%, #FBBF24 50%, #F97316 100%);
+  box-shadow: 0 0 12px rgba(255, 159, 28, 0.55);
+  animation: wpHorizonListenBreathe 1.9s ease-in-out infinite;
+}
+
+.wp-horizon-thinking {
+  height: 3px;
+  background-image: linear-gradient(
+    90deg,
+    rgba(46, 51, 64, 0.35) 0%,
+    #F97316 28%,
+    #FBBF24 50%,
+    #FF9F1C 72%,
+    rgba(46, 51, 64, 0.35) 100%
+  );
+  background-size: 220% 100%;
+  box-shadow: 0 0 10px rgba(249, 115, 22, 0.48);
+  animation: wpHorizonThinkShimmer 1.45s linear infinite;
+}
+
+.wp-horizon-speaking {
+  background: linear-gradient(
+    90deg,
+    rgba(249, 115, 22, 0.25) 0%,
+    #F97316 18%,
+    #FF9F1C 38%,
+    #FFF4D6 50%,
+    #FF9F1C 62%,
+    #F97316 82%,
+    rgba(249, 115, 22, 0.25) 100%
+  );
+  transition: transform 65ms ease-out, opacity 65ms ease-out, box-shadow 65ms ease-out;
+  will-change: transform, opacity;
+}
+
+/* Spotlight pulse for guided tour arrow highlight */
+@keyframes spotlightPulse {
+  0%, 100% { box-shadow: 0 0 0 2px rgba(255, 159, 28, 0.95), 0 0 24px rgba(255, 159, 28, 0.45); }
+  50% { box-shadow: 0 0 0 4px rgba(255, 159, 28, 0.65), 0 0 36px rgba(249, 115, 22, 0.62); }
+}
+
+.spotlight-ring {
+  animation: spotlightPulse 1.5s ease-in-out infinite;
+}
+
+/* Sleek dark scrollbar */
+.studio-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
+.studio-scroll::-webkit-scrollbar-track { background: transparent; }
+.studio-scroll::-webkit-scrollbar-thumb {
+  background: rgba(248, 250, 252, 0.16);
+  border-radius: 999px;
+}
+.studio-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 159, 28, 0.4);
+}
+
+.meister-branded-control {
+  accent-color: #FF9F1C;
+  color-scheme: dark;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .animate-sage-float,
+  .animate-sage-think,
+  .animate-sage-listen,
+  .animate-sage-shock,
+  .workshop-lamp-layer-lit,
+  .workshop-lamp-halo-lit,
+  .workshop-tile-ignite,
+  .wp-horizon-listening,
+  .wp-horizon-thinking,
+  .spotlight-ring {
+    animation: none !important;
+  }
+}

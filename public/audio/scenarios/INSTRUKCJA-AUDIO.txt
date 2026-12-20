@@ -1,0 +1,18 @@
+SLOTY PRÓBEK GŁOSU DLA SCENARIUSZY (0 zużycia API TTS)
+
+Po wyborze docelowego silnika głosu (np. ElevenLabs / Fish Audio) wrzuć do tego
+folderu pliki MP3 o poniższych nazwach. Symulator telefonu na stronie wykryje je
+automatycznie i zamiast cichej symulacji wizemów odtworzy prawdziwy głos Meistra
+z żywą synchronizacją ruchu ust i bursztynowej Linii Stanu:
+
+- scenario-01.mp3  -> Zakupy w biegu + auto-sumowanie worków u Rubiego
+- scenario-02.mp3  -> Stoper bez budowy (dopytanie + Auto-nasłuch)
+- scenario-03.mp3  -> 2 sprawy w jednym zdaniu + Termin z podwójnym dzwonkiem
+- scenario-04.mp3  -> Guzik Zello BLE (3 gesty; używa też /audio/system/meister_no_notifications.wav)
+- scenario-05.mp3  -> Bluetooth w aucie (#auto HFP) + Mapy i Muzyka
+- scenario-06.mp3  -> Dwukierunkowy #dom (wyjście rano vs powrót na Wi-Fi)
+- scenario-07.mp3  -> Nauka własnego slangu na żywo (szlug = przerwa)
+- scenario-08.mp3  -> Tryb PL/DE z pracownikiem na budowie
+
+Bez tych plików strona działa w pełni płynnie: animuje usta z 6 wizemów i falę głosu
+deterministycznie z tekstu, a dla alarmów i 2x klik PTT gra prawdziwe pliki z APK.
