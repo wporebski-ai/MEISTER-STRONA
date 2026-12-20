@@ -1,4 +1,3 @@
-import { ShieldCheck } from 'lucide-react';
 import { BetaAndDownloadSection } from './components/BetaAndDownloadSection';
 import { MoviePlayerCard } from './components/MoviePlayerCard';
 import { Navbar } from './components/Navbar';
@@ -269,12 +268,33 @@ export function App() {
       </main>
 
       <footer className="border-t border-[#2E3340]/80 bg-[#0E1014]">
-        <div className="mx-auto max-w-[1140px] px-4 sm:px-6 py-6 flex flex-wrap items-center justify-between gap-3 text-xs text-[#94A3B8]">
-          <p className="inline-flex items-center gap-1.5">
-            <ShieldCheck className="w-4 h-4 text-[#FF9F1C]" aria-hidden="true" />
-            <span>Meister · Głosowy asystent na budowę i do ogrodu</span>
-          </p>
-          <p className="text-[11px]">Pokaz z nagraniami głosowymi (bez zużycia AI na stronie)</p>
+        <div className="mx-auto max-w-[1140px] px-4 sm:px-6 py-6 flex flex-wrap items-center justify-between gap-4 text-xs text-[#94A3B8]">
+          <div className="flex items-center gap-2.5">
+            <img
+              src="/assets/brand/meister-avatar-96.png"
+              alt=""
+              width={32}
+              height={32}
+              loading="lazy"
+              className="w-8 h-8 rounded-lg border border-[#2E3340] object-cover"
+            />
+            <div className="leading-tight">
+              <p className="font-display font-bold text-[#F8FAFC]">Meister</p>
+              <p className="text-[11px]">Głosowy asystent na budowę i do ogrodu</p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2.5">
+            <span className="text-[11px]">Projekt i wykonanie</span>
+            <img
+              src="/assets/brand/wp-logo-128.png"
+              alt="WP"
+              width={40}
+              height={40}
+              loading="lazy"
+              className="w-10 h-10 rounded-xl border border-[#2E3340] object-cover"
+            />
+          </div>
         </div>
       </footer>
     </div>
