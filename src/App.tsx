@@ -5,6 +5,7 @@ import { PhoneSimulatorFrame } from './components/phone/PhoneSimulatorFrame';
 import { SimpleHowItWorksSection } from './components/SimpleHowItWorksSection';
 import { TechnicalDetailsAccordion } from './components/TechnicalDetailsAccordion';
 import { TryItYourselfSection } from './components/TryItYourselfSection';
+import { WakeTriggersSection } from './components/WakeTriggersSection';
 import { DEMO_SCENARIOS } from './data/scenariosData';
 import { usePhoneSimulator } from './hooks/usePhoneSimulator';
 import type {
@@ -258,6 +259,8 @@ export function App() {
         />
 
         <SimpleHowItWorksSection />
+
+        <WakeTriggersSection />
 
         <BetaAndDownloadSection />
 

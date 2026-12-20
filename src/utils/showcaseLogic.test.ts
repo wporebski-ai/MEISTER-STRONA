@@ -139,3 +139,17 @@ test('waitlist email, note builder and permanent APK URL builder', () => {
     'https://github.com/wporebski-ai/MEISTER-STRONA/releases/latest/download/meister.apk'
   );
 });
+
+test('all 3 optimized hardware trigger illustrations exist and stay lightweight (< 100 KB)', () => {
+  const triggersDir = resolve(process.cwd(), 'public', 'assets', 'triggers');
+  for (const file of [
+    'trigger-phone-side.jpg',
+    'trigger-ble-ptt.jpg',
+    'trigger-bt-headset.jpg',
+  ]) {
+    const absPath = resolve(triggersDir, file);
+    assert.equal(existsSync(absPath), true, `Missing trigger image: ${file}`);
+    const bytes = readFileSync(absPath).byteLength;
+    assert.ok(bytes > 5_000 && bytes < 100_000, `Unexpected size (${bytes} B) for ${file}`);
+  }
+});

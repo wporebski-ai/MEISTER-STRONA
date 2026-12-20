@@ -12,12 +12,12 @@ export const HARDWARE_VARIANTS: HardwareVariant[] = [
   {
     id: 'hw-phone',
     tier: 'Wariant 1',
-    name: 'Sam telefon + Bluetooth auta',
+    name: 'Sam telefon (boczny przycisk) + Bluetooth auta',
     status: 'Działa dziś',
-    bestFor: 'Dojazdy busem, szybkie notatki w uchwycie, bez dodatkowych gadżetów.',
-    examples: 'Dowolny Android + fabryczne radio Bluetooth',
+    bestFor: 'Wybudzanie bocznym klawiszem (domyślny asystent Androida), dojazdy busem, zero gadżetów.',
+    examples: 'Dowolny Android (boczny klawisz) + fabryczne radio Bluetooth',
     howItWorks:
-      'W aucie dźwięk automatycznie przejmuje radio FM przez HFP (i oddaje je po zdaniu), a nagrywa czysty mikrofon telefonu.',
+      'Przytrzymujesz boczny przycisk telefonu bez odblokowywania ekranu. W aucie dźwięk przejmuje radio FM przez HFP, a nagrywa mikrofon telefonu.',
   },
   {
     id: 'hw-headset',
