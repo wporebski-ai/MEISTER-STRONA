@@ -16,7 +16,9 @@ npm run dev
 | `MEISTER_API_URL` | **Secret** | adres serwera Meistra na Cloud Run, np. `https://....run.app` (bez `/` na końcu) |
 | `VITE_GITHUB_RELEASE_REPO` | Config (opcjonalnie) | `wporebski-ai/MEISTER-STRONA` |
 
-Formularz wysyła e-mail na `/api/beta-waitlist` (funkcja [api/beta-waitlist.ts](api/beta-waitlist.ts)), a dopiero ona przekazuje go do Cloud Run. Adres Cloud Run nie pojawia się w przeglądarce ani w repozytorium. Po zmianie zmiennej zrób **Redeploy**.
+Formularz wymaga **logowania kontem Google** (Firebase Auth ładowany dopiero po kliknięciu). Strona wysyła token Google na `/api/beta-waitlist` (funkcja [api/beta-waitlist.ts](api/beta-waitlist.ts)), a ta przekazuje go do Cloud Run — serwer Meistra sam bierze z tokenu adres e-mail, więc zmyślonych adresów nie da się wysłać. Adres Cloud Run nie pojawia się w przeglądarce ani w repozytorium. Po zmianie zmiennej zrób **Redeploy**.
+
+> Jednorazowo: w konsoli Firebase → **Authentication → Settings → Authorized domains** dodaj `meister-strona.vercel.app`.
 
 ## Automatyczna publikacja najnowszego `meister.apk`
 

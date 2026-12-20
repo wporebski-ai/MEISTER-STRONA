@@ -1,6 +1,5 @@
 import type { ApkReleaseInfo } from '../types/showcase';
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 export const DEFAULT_GITHUB_RELEASE_REPO = 'wporebski-ai/MEISTER-STRONA';
 
@@ -18,11 +17,6 @@ export function buildPermanentApkUrl(repo = getEnvReleaseRepo(), overrideUrl = '
     return cleanOverride;
   }
   return `https://github.com/${repo}/releases/latest/download/meister.apk`;
-}
-
-export function isValidWaitlistEmail(raw: string): boolean {
-  const cleaned = raw.trim().toLowerCase();
-  return cleaned.length >= 5 && cleaned.length <= 160 && EMAIL_RE.test(cleaned);
 }
 
 export function formatReleaseDatePl(iso: string | null): string | null {
@@ -141,23 +135,17 @@ export function buildWaitlistNote(usage: 'firma' | 'prywatnie' | null, descripti
 }
 
 export async function submitBetaWaitlistRequest(input: {
-  email: string;
+  idToken: string;
   note?: string;
 }): Promise<WaitlistSubmitResult> {
-  const email = input.email.trim().toLowerCase();
-  if (!isValidWaitlistEmail(email)) {
-    return {
-      ok: false,
-      status: 'error',
-      message: 'Wpisz poprawny adres e-mail konta Google (np. jan.kowalski@gmail.com).',
-    };
-  }
-
   try {
     const res = await fetch(WAITLIST_PROXY_PATH, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, note: input.note?.trim() || undefined }),
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${input.idToken}`,
+      },
+      body: JSON.stringify({ note: input.note?.trim() || undefined }),
     });
     const data = (await res.json().catch(() => ({}))) as {
       ok?: boolean;
@@ -185,7 +173,7 @@ export async function submitBetaWaitlistRequest(input: {
       status: data.status === 'approved' ? 'approved' : 'pending',
       message:
         data.message ||
-        'Gotowe! Jesteś na liście testerów — odezwiemy się na podany adres Gmail.',
+        'Gotowe! Jesteś na liście testerów — odezwiemy się na Twój adres Gmail.',
     };
   } catch {
     return {

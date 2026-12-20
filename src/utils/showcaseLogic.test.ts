@@ -5,7 +5,10 @@ import { resolve } from 'node:path';
 import test from 'node:test';
 import { buildProjectExportJsonV1, createInitialPhoneState } from '../data/initialPhoneState.ts';
 import { DEMO_SCENARIOS } from '../data/scenariosData.ts';
-import { buildPermanentApkUrl, isValidWaitlistEmail } from './releaseAndWaitlistApi.ts';
+import {
+  buildPermanentApkUrl,
+  buildWaitlistNote,
+} from './releaseAndWaitlistApi.ts';
 import { buildVisemeTimelineFromText } from './visemeSimulator.ts';
 
 test('initial phone state starts completely empty like fresh APK install', () => {
@@ -123,9 +126,11 @@ test('buildVisemeTimelineFromText creates valid sequence ending in closed mouth'
   assert.equal(frames[frames.length - 1]?.mouthLevel, 0);
 });
 
-test('waitlist email validation and permanent APK URL builder', () => {
-  assert.equal(isValidWaitlistEmail('marek.budowa@gmail.com'), true);
-  assert.equal(isValidWaitlistEmail('zly-email'), false);
+test('waitlist note builder and permanent APK URL builder', () => {
+  assert.equal(buildWaitlistNote('firma', '  kostka   i ogrody '), 'Do firmy · kostka i ogrody');
+  assert.equal(buildWaitlistNote('prywatnie', ''), 'Prywatnie');
+  assert.equal(buildWaitlistNote(null, ''), '');
+  assert.ok(buildWaitlistNote('firma', 'x'.repeat(400)).length <= 240);
   assert.equal(
     buildPermanentApkUrl('wporebski-ai/MEISTER-STRONA'),
     'https://github.com/wporebski-ai/MEISTER-STRONA/releases/latest/download/meister.apk'

@@ -1,15 +1,15 @@
 /**
  * Serwerowy pośrednik Vercela dla formularza zapisów na testy Beta.
  *
- * Przeglądarka wysyła e-mail na `/api/beta-waitlist` (ta sama domena),
- * a dopiero ta funkcja przekazuje go do serwera Meistra na Cloud Run.
- * Adres Cloud Run siedzi wyłącznie w zmiennej `MEISTER_API_URL` (typ Secret
- * w panelu Vercel) i nigdy nie trafia do przeglądarki ani do repozytorium.
+ * Przyjmuje WYŁĄCZNIE zgłoszenia z zalogowanego konta Google (nagłówek
+ * `Authorization: Bearer <Google ID token>`). Serwer Meistra sam weryfikuje
+ * token i bierze z niego adres e-mail — zmyślonych adresów nie da się wysłać.
+ * Adres Cloud Run siedzi tylko w zmiennej `MEISTER_API_URL` (Secret w Vercel).
  */
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const MAX_BODY_BYTES = 2_000;
 const MAX_NOTE_CHARS = 240;
+const MAX_TOKEN_CHARS = 4_096;
 const UPSTREAM_TIMEOUT_MS = 8_000;
 
 function json(status: number, body: Record<string, unknown>): Response {
@@ -32,37 +32,35 @@ export async function POST(request: Request): Promise<Response> {
     });
   }
 
+  const authHeader = request.headers.get('authorization') ?? '';
+  const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+  if (!token || token.length > MAX_TOKEN_CHARS) {
+    return json(401, { ok: false, error: 'Zaloguj się kontem Google, żeby wysłać zgłoszenie.' });
+  }
+
   const raw = await request.text().catch(() => '');
-  if (raw.length === 0 || raw.length > MAX_BODY_BYTES) {
+  if (raw.length > MAX_BODY_BYTES) {
     return json(400, { ok: false, error: 'Nieprawidłowe zgłoszenie.' });
   }
 
-  let email = '';
   let note = '';
-  try {
-    const parsed = JSON.parse(raw) as { email?: unknown; note?: unknown };
-    email = typeof parsed.email === 'string' ? parsed.email.trim().toLowerCase() : '';
-    note =
-      typeof parsed.note === 'string'
-        ? parsed.note.replace(/\s+/g, ' ').trim().slice(0, MAX_NOTE_CHARS)
-        : '';
-  } catch {
-    return json(400, { ok: false, error: 'Nieprawidłowe zgłoszenie.' });
-  }
-
-  if (email.length < 5 || email.length > 160 || !EMAIL_RE.test(email)) {
-    return json(400, {
-      ok: false,
-      error: 'Wpisz poprawny adres e-mail konta Google (np. jan.kowalski@gmail.com).',
-    });
+  if (raw) {
+    try {
+      const parsed = JSON.parse(raw) as { note?: unknown };
+      note =
+        typeof parsed.note === 'string'
+          ? parsed.note.replace(/\s+/g, ' ').trim().slice(0, MAX_NOTE_CHARS)
+          : '';
+    } catch {
+      return json(400, { ok: false, error: 'Nieprawidłowe zgłoszenie.' });
+    }
   }
 
   try {
     const upstream = await fetch(`${baseUrl}/api/public/beta-waitlist`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({
-        email,
         ...(note ? { note } : {}),
         source: 'meister_strona_vercel',
       }),
