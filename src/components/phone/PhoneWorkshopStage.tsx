@@ -88,12 +88,14 @@ export function PhoneWorkshopStage({
     mood === 'listening'
       ? 'Słucha...'
       : mood === 'thinking' || mood === 'writing'
-        ? 'Układa w szufladach...'
-        : mood === 'question'
-          ? 'Dopytuje...'
-          : isSpeaking
-            ? 'Mówi...'
-            : null;
+        ? 'Zapisuje...'
+        : mood === 'reading' && !isSpeaking
+          ? 'Sprawdza notatki...'
+          : mood === 'question'
+            ? 'Dopytuje...'
+            : isSpeaking
+              ? 'Mówi...'
+              : null;
 
   const dailyPlanRect = activeSop
     ? WORKSHOP_SECOND_AUX_PLAQUE_RECT

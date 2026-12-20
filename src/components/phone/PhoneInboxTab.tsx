@@ -308,7 +308,7 @@ export function PhoneInboxTab({
               {(
                 [
                   { id: 'shopping', label: 'Zakupy', icon: ShoppingCart },
-                  { id: 'scope', label: 'Zakres', icon: Wrench },
+                  { id: 'scope', label: 'Pomiary', icon: Wrench },
                   { id: 'timer', label: 'Stoper', icon: Clock },
                   { id: 'sop', label: 'SOP', icon: ClipboardCheck },
                 ] as const
@@ -335,7 +335,7 @@ export function PhoneInboxTab({
               <div className="space-y-1.5">
                 {projectShopping.length === 0 ? (
                   <p className="rounded-xl bg-[#1E2129]/60 border border-[#2E3340] px-3 py-2.5 text-[11px] text-[#94A3B8]">
-                    Lista zakupów jest pusta — uruchom scenkę 01 (Zakupy) albo dopisz pozycję niżej.
+                    Lista zakupów jest pusta — włącz scenkę „Zakupy w biegu” albo dopisz coś niżej.
                   </p>
                 ) : (
                   projectShopping.map((item) => (
@@ -392,7 +392,7 @@ export function PhoneInboxTab({
               <div className="space-y-1.5">
                 {projectScope.length === 0 ? (
                   <p className="rounded-xl bg-[#1E2129]/60 border border-[#2E3340] px-3 py-2.5 text-[11px] text-[#94A3B8]">
-                    Brak pozycji w Zakresie prac — uruchom scenkę 02 (Zakres prac i JSON v1.0).
+                    Brak pomiarów — włącz scenkę „Obmiar pod wycenę”, żeby zobaczyć zapis u Nowaka.
                   </p>
                 ) : (
                   projectScope.map((s) => (
@@ -424,7 +424,7 @@ export function PhoneInboxTab({
                   </div>
                 ) : (
                   <p className="rounded-xl bg-[#1E2129]/60 border border-[#2E3340] px-3 py-2.5 text-[11px] text-[#94A3B8]">
-                    Brak aktywnego stopera — uruchom scenkę 04 (Stoper) lub 09 (Przerwa).
+                    Stoper nie leci — włącz scenkę „Stoper i tempo”, żeby zobaczyć przełączenie pracy.
                   </p>
                 )}
                 {projectSessions.map((sess) => (
@@ -445,7 +445,7 @@ export function PhoneInboxTab({
               <div className="space-y-2">
                 {state.sops.length === 0 ? (
                   <p className="rounded-xl bg-[#1E2129]/60 border border-[#2E3340] px-3 py-2.5 text-[11px] text-[#94A3B8]">
-                    Brak zapisanych procedur SOP — uruchom scenkę 05 (Procedura SOP), żeby zobaczyć checklistę.
+                    Tu trafiają własne checklisty powtarzalnych prac (SOP) zapisywane głosem w aplikacji.
                   </p>
                 ) : (
                   state.sops.map((sop) => (

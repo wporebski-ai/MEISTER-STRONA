@@ -6,23 +6,20 @@ import type {
   DemoScenario,
   InboxMode,
   MouthViseme,
-  PhoneSpotlightTarget,
+  MoviePhase,
   ScenarioInspectTarget,
   SettingsZoneId,
   SimMood,
   SimPhoneState,
   SimTab,
 } from '../types/showcase';
-import {
-  buildVisemeTimelineFromText,
-  checkOptionalAudioExists,
-  playWalkieEarcon,
-  startAudioElementLipSync,
-} from '../utils/visemeSimulator';
+import { buildVisemeTimelineFromText, PersistentShowcaseAudio } from '../utils/visemeSimulator';
+
+export type MovieMode = 'idle' | 'auto_film' | 'single_scene';
 
 /**
- * Coordinates the interactive phone simulator state, viseme/audio lip-sync playback,
- * virtual Zello BLE gestures, creator audio-sample preview, and guided spotlight tour.
+ * Coordinates the interactive phone simulator and the mobile-safe two-voice
+ * Auto-Film player (1 persistent HTMLAudioElement + AudioContext pipeline).
  */
 export function usePhoneSimulator() {
   const [phoneState, setPhoneState] = useState<SimPhoneState>(() => createInitialPhoneState());
@@ -37,42 +34,44 @@ export function usePhoneSimulator() {
   const [viseme, setViseme] = useState<MouthViseme>('closed');
   const [mouthLevel, setMouthLevel] = useState(0);
   const [isSpeaking, setIsSpeaking] = useState(false);
-  const [isBusy, setIsBusy] = useState(false);
   const [soundMuted, setSoundMuted] = useState(false);
-  const [activeScenarioId, setActiveScenarioId] = useState<string | null>(null);
-  const [spotlight, setSpotlight] = useState<PhoneSpotlightTarget | null>(null);
   const [timerNowMs, setTimerNowMs] = useState(() => Date.now());
-  const [uploadedVoice, setUploadedVoice] = useState<{ name: string; url: string } | null>(null);
 
-  const timersRef = useRef<number[]>([]);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-  const stopLipSyncRef = useRef<(() => void) | null>(null);
+  const [movieMode, setMovieMode] = useState<MovieMode>('idle');
+  const [moviePhase, setMoviePhase] = useState<MoviePhase>('idle');
+  const [activeScenarioIndex, setActiveScenarioIndex] = useState<number>(-1);
+  const [completedSceneIds, setCompletedSceneIds] = useState<string[]>([]);
+  const [isPaused, setIsPaused] = useState(false);
+  const [systemSoundActive, setSystemSoundActive] = useState(false);
 
-  const clearPlayback = useCallback(() => {
-    for (const id of timersRef.current) window.clearTimeout(id);
-    timersRef.current = [];
-    if (stopLipSyncRef.current) {
-      stopLipSyncRef.current();
-      stopLipSyncRef.current = null;
+  const playerRef = useRef<PersistentShowcaseAudio | null>(null);
+  const runIdRef = useRef(0);
+  const pausedRef = useRef(false);
+  const ttsSpeedRef = useRef(phoneState.ttsSpeed);
+
+  const getPlayer = useCallback(() => {
+    if (!playerRef.current) {
+      playerRef.current = new PersistentShowcaseAudio();
     }
-    if (audioRef.current) {
-      audioRef.current.pause();
-      audioRef.current.currentTime = 0;
-      audioRef.current = null;
-    }
-    setIsSpeaking(false);
-    setMouthLevel(0);
-    setViseme('closed');
-    setIsBusy(false);
+    return playerRef.current;
   }, []);
 
-  useEffect(() => clearPlayback, [clearPlayback]);
+  useEffect(() => {
+    ttsSpeedRef.current = phoneState.ttsSpeed;
+    playerRef.current?.setPlaybackRate(phoneState.ttsSpeed);
+  }, [phoneState.ttsSpeed]);
+
+  useEffect(() => {
+    playerRef.current?.setMuted(soundMuted);
+  }, [soundMuted]);
 
   useEffect(() => {
     return () => {
-      if (uploadedVoice?.url) URL.revokeObjectURL(uploadedVoice.url);
+      runIdRef.current += 1;
+      playerRef.current?.dispose();
+      playerRef.current = null;
     };
-  }, [uploadedVoice]);
+  }, []);
 
   useEffect(() => {
     if (!phoneState.activeSession || phoneState.activeSession.paused) return;
@@ -80,223 +79,321 @@ export function usePhoneSimulator() {
     return () => window.clearInterval(id);
   }, [phoneState.activeSession]);
 
-  const scheduleTimer = (fn: () => void, ms: number) => {
-    timersRef.current.push(window.setTimeout(fn, ms));
-  };
-
-  const animateVisemesFromText = useCallback(
-    (text: string, durationMs: number, onDone: () => void) => {
-      const scaledDuration = Math.max(1000, Math.round(durationMs / phoneState.ttsSpeed));
-      const frames = buildVisemeTimelineFromText(text, scaledDuration);
-      setIsSpeaking(true);
-      setMood('speaking');
-      for (const frame of frames) {
-        scheduleTimer(() => {
-          setViseme(frame.viseme);
-          setMouthLevel(frame.mouthLevel);
-        }, frame.atMs);
-      }
-      scheduleTimer(() => {
-        setIsSpeaking(false);
-        setViseme('closed');
-        setMouthLevel(0);
-        onDone();
-      }, scaledDuration + 40);
-    },
-    [phoneState.ttsSpeed]
-  );
-
-  const playRealAudioWithLipSync = useCallback(
-    (url: string, fallbackText: string, onDone: () => void) => {
-      if (soundMuted) {
-        animateVisemesFromText(fallbackText, 1900, onDone);
-        return;
-      }
-      const audio = new Audio(url);
-      audio.playbackRate = phoneState.ttsSpeed;
-      audioRef.current = audio;
-      setIsSpeaking(true);
-      setMood('speaking');
-
-      stopLipSyncRef.current = startAudioElementLipSync(audio, (v, lvl) => {
-        setViseme(v);
-        setMouthLevel(lvl);
-      });
-
-      const stopAndClear = () => {
-        if (stopLipSyncRef.current) {
-          stopLipSyncRef.current();
-          stopLipSyncRef.current = null;
+  /** Pause-aware, cancelable delay so Pausing freezes cleanly even between clips. */
+  const waitMs = useCallback((ms: number, runId: number): Promise<boolean> => {
+    return new Promise((resolve) => {
+      let remaining = ms;
+      const step = 60;
+      const tick = () => {
+        if (runIdRef.current !== runId) {
+          resolve(false);
+          return;
         }
+        if (!pausedRef.current) {
+          remaining -= step;
+          if (remaining <= 0) {
+            resolve(true);
+            return;
+          }
+        }
+        window.setTimeout(tick, step);
       };
+      window.setTimeout(tick, Math.min(step, ms));
+    });
+  }, []);
 
-      const finish = () => {
-        stopAndClear();
+  /** Fallback silent viseme animation if audio ever fails to decode or play. */
+  const runFallbackSpeech = useCallback(
+    async (
+      text: string,
+      withLipSync: boolean,
+      runId: number,
+      onMidway?: () => void
+    ): Promise<boolean> => {
+      const scaledMs = Math.max(1800, Math.round((text.length * 44) / ttsSpeedRef.current));
+      const frames = buildVisemeTimelineFromText(text, scaledMs);
+      let elapsed = 0;
+      let frameIdx = 0;
+      let midwayFired = false;
+      const tickMs = 50;
+
+      while (elapsed < scaledMs) {
+        if (runIdRef.current !== runId) return false;
+        if (!pausedRef.current) {
+          elapsed += tickMs;
+          if (onMidway && !midwayFired && elapsed >= 1800) {
+            midwayFired = true;
+            onMidway();
+          }
+          if (withLipSync) {
+            while (frameIdx + 1 < frames.length && frames[frameIdx + 1].atMs <= elapsed) {
+              frameIdx += 1;
+            }
+            const f = frames[frameIdx];
+            if (f) {
+              setViseme(f.viseme);
+              setMouthLevel(f.mouthLevel);
+            }
+          }
+        } else if (withLipSync) {
+          setViseme('closed');
+          setMouthLevel(0);
+        }
+        await new Promise((r) => window.setTimeout(r, tickMs));
+      }
+      if (withLipSync) {
+        setViseme('closed');
+        setMouthLevel(0);
+      }
+      return runIdRef.current === runId;
+    },
+    []
+  );
+
+  const cancelPlayback = useCallback(() => {
+    runIdRef.current += 1;
+    pausedRef.current = false;
+    setIsPaused(false);
+    setSystemSoundActive(false);
+    playerRef.current?.stop();
+    setIsSpeaking(false);
+    setViseme('closed');
+    setMouthLevel(0);
+  }, []);
+
+  const executeSceneSequence = useCallback(
+    async (startIndex: number, mode: 'auto_film' | 'single_scene', runId: number) => {
+      const player = getPlayer();
+      const endIndex = mode === 'auto_film' ? DEMO_SCENARIOS.length - 1 : startIndex;
+
+      for (let idx = startIndex; idx <= endIndex; idx += 1) {
+        if (runIdRef.current !== runId) return;
+        const sc = DEMO_SCENARIOS[idx];
+        if (!sc) break;
+
+        setActiveScenarioIndex(idx);
+        setActiveTab('assistant');
+        setGearOpen(false);
+        setScenePickerOpen(false);
+
+        const startNow = Date.now();
+        if (sc.prepareBeforeHuman) {
+          setPhoneState((prev) => sc.prepareBeforeHuman!(prev, startNow));
+          setTimerNowMs(startNow);
+        }
+
+        // Phase 1: Contractor speaks — Meister listens intently
+        setMoviePhase('human_speaking');
+        setMood('listening');
         setIsSpeaking(false);
         setViseme('closed');
         setMouthLevel(0);
-        onDone();
-      };
 
-      const fallback = () => {
-        stopAndClear();
-        animateVisemesFromText(fallbackText, 1900, onDone);
-      };
+        const humanOutcome = await player.playClip(sc.humanAudioUrl, {
+          playbackRate: ttsSpeedRef.current,
+          withLipSync: false,
+        });
+        if (runIdRef.current !== runId) return;
+        if (humanOutcome === 'error') {
+          const ok = await runFallbackSpeech(sc.humanText, false, runId);
+          if (!ok) return;
+        }
 
-      audio.addEventListener('ended', finish, { once: true });
-      audio.addEventListener('error', fallback, { once: true });
-      audio.play().catch(fallback);
-    },
-    [animateVisemesFromText, phoneState.ttsSpeed, soundMuted]
-  );
+        // Push contractor bubble as soon as they finish speaking
+        const userMsgTime = currentTimeHhMm(Date.now());
+        setPhoneState((prev) => ({
+          ...prev,
+          messages: [
+            ...prev.messages,
+            {
+              id: `m-${sc.number}-u-${Date.now()}`,
+              sender: 'user',
+              text: sc.humanText,
+              timeLabel: userMsgTime,
+              channel: 'ptt',
+            },
+          ],
+        }));
 
-  const runScenario = useCallback(
-    async (scenario: DemoScenario) => {
-      clearPlayback();
-      setActiveTab('assistant');
-      setGearOpen(false);
-      setScenePickerOpen(false);
-      setSpotlight(null);
-      setActiveScenarioId(scenario.id);
-      setIsBusy(true);
+        // Phase 2: Short thinking / writing / reading beat
+        setMoviePhase('meister_thinking');
+        setMood(sc.preReplyMood);
+        const afterBeat = await waitMs(320, runId);
+        if (!afterBeat) return;
 
-      playWalkieEarcon('start', soundMuted);
-      setMood('listening');
-      const hasScenarioMp3 = !soundMuted && (await checkOptionalAudioExists(scenario.audioSlotUrl));
+        // Phase 3: Meister responds with real WAV + live AnalyserNode lip-sync
+        setMoviePhase('meister_speaking');
+        setMood(sc.speakingBaseMood);
+        setIsSpeaking(true);
 
-      scheduleTimer(() => {
-        playWalkieEarcon('end', soundMuted);
-        setMood('thinking');
-
-        scheduleTimer(() => {
-          const nowMs = Date.now();
-          setPhoneState((prev) => scenario.applyMutation(prev, nowMs));
-          setTimerNowMs(nowMs);
-
-          const afterReply = () => {
-            if (scenario.expectsReplyAfter && phoneState.autoListenAfterReply) {
-              playWalkieEarcon('start', soundMuted);
-              setMood('listening');
-              scheduleTimer(() => {
-                playWalkieEarcon('end', soundMuted);
-                setMood('okSmile');
-                setIsBusy(false);
-                scheduleTimer(() => setMood('idle'), 1800);
-              }, 1150);
-            } else {
-              setMood('okSmile');
-              setIsBusy(false);
-              scheduleTimer(() => setMood('idle'), 1600);
+        const onMidway = sc.speakingMidMood
+          ? () => {
+              if (runIdRef.current === runId && sc.speakingMidMood) {
+                setMood(sc.speakingMidMood);
+              }
             }
-          };
+          : undefined;
 
-          if (scenario.systemSoundUrl && !soundMuted) {
-            playRealAudioWithLipSync(scenario.systemSoundUrl, scenario.meisterReply, afterReply);
-          } else if (hasScenarioMp3) {
-            playRealAudioWithLipSync(scenario.audioSlotUrl, scenario.meisterReply, afterReply);
-          } else {
-            const spoken = scenario.followUpReply
-              ? `${scenario.meisterReply} ${scenario.followUpReply}`
-              : scenario.meisterReply;
-            animateVisemesFromText(spoken, Math.min(3400, Math.max(1800, spoken.length * 36)), afterReply);
-          }
-        }, 520);
-      }, 600);
+        const meisterOutcome = await player.playClip(sc.meisterAudioUrl, {
+          playbackRate: ttsSpeedRef.current,
+          withLipSync: true,
+          onFrame: (v, lvl) => {
+            if (runIdRef.current !== runId) return;
+            setViseme(v);
+            setMouthLevel(lvl);
+          },
+          onMidway,
+          midwayMs: 2100,
+        });
+        if (runIdRef.current !== runId) return;
+        if (meisterOutcome === 'error') {
+          const ok = await runFallbackSpeech(sc.meisterText, true, runId, onMidway);
+          if (!ok) return;
+        }
+
+        // Phase 4: Apply phone state changes & show end pose
+        setIsSpeaking(false);
+        setViseme('closed');
+        setMouthLevel(0);
+
+        const finishNow = Date.now();
+        setPhoneState((prev) => sc.applyAfterMeister(prev, finishNow));
+        setTimerNowMs(finishNow);
+        setMood(sc.endMood);
+        setCompletedSceneIds((prev) => (prev.includes(sc.id) ? prev : [...prev, sc.id]));
+        setMoviePhase('scene_done');
+
+        // Natural breath so the viewer sees the confirmation badge & never hears clipped tail
+        const pauseAfterMs = mode === 'auto_film' && idx < endIndex ? 1250 : 220;
+        const afterPause = await waitMs(pauseAfterMs, runId);
+        if (!afterPause) return;
+      }
+
+      if (runIdRef.current !== runId) return;
+      if (mode === 'auto_film') {
+        setMoviePhase('film_finished');
+      }
     },
-    [
-      animateVisemesFromText,
-      clearPlayback,
-      phoneState.autoListenAfterReply,
-      playRealAudioWithLipSync,
-      soundMuted,
-    ]
+    [getPlayer, runFallbackSpeech, waitMs]
   );
 
-  const handleListenBanner = () => {
-    const banner = phoneState.unreadBanner;
-    if (!banner) return;
-    clearPlayback();
-    setActiveTab('assistant');
-    setIsBusy(true);
-    setPhoneState((prev) => ({
-      ...prev,
-      unreadBanner: null,
-      messages: [
-        ...prev.messages,
-        {
-          id: `readout-${Date.now()}`,
-          sender: 'assistant',
-          text: banner.readoutText,
-          timeLabel: currentTimeHhMm(),
-          channel: 'system',
-          opBadge: 'Odsłuch ręczny (ADR-0004)',
-        },
-      ],
-    }));
-    playRealAudioWithLipSync(banner.soundUrl, banner.readoutText, () => {
-      animateVisemesFromText(banner.readoutText, 2400, () => {
-        setIsBusy(false);
-        setMood('idle');
-      });
-    });
-  };
+  /** Starts the full 6-scene two-voice Auto-Film from a clean phone state. */
+  const startAutoFilm = useCallback(() => {
+    const player = getPlayer();
+    // Unlock audio synchronously inside user tap for iOS Safari / Android Chrome
+    player.unlock();
+    cancelPlayback();
+    const runId = runIdRef.current;
 
-  const handlePttGesture = (gesture: 'single' | 'hold' | 'double') => {
-    if (gesture === 'double') {
-      if (phoneState.unreadBanner) {
-        handleListenBanner();
-      } else {
-        const s6 = DEMO_SCENARIOS.find((s) => s.id === 'scenario-06');
-        if (s6) void runScenario(s6);
+    setPhoneState(createInitialPhoneState());
+    setCompletedSceneIds([]);
+    setMovieMode('auto_film');
+    setActiveScenarioIndex(0);
+    void executeSceneSequence(0, 'auto_film', runId);
+  }, [cancelPlayback, executeSceneSequence, getPlayer]);
+
+  /** Plays a single selected scene (from "Wypróbuj sam" or phone picker). */
+  const playSingleScene = useCallback(
+    (scenario: DemoScenario, scrollToPhone = false) => {
+      const idx = DEMO_SCENARIOS.findIndex((s) => s.id === scenario.id);
+      if (idx < 0) return;
+
+      const player = getPlayer();
+      player.unlock();
+      cancelPlayback();
+      const runId = runIdRef.current;
+
+      setMovieMode('single_scene');
+      setActiveScenarioIndex(idx);
+
+      if (scrollToPhone) {
+        const anchor =
+          document.getElementById('pokaz-scena') ?? document.getElementById('telefon-demo');
+        anchor?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
-      return;
-    }
-    clearPlayback();
-    setActiveTab('assistant');
-    setIsBusy(true);
-    playWalkieEarcon('start', soundMuted);
-    setMood('listening');
-    const note =
-      gesture === 'single'
-        ? '1× krótki klik (<0,35 s): nagrywanie bez trzymania palca — samo ucina ~1,5 s po ciszy.'
-        : 'Przytrzymaj (≥0,35 s): klasyczne Walkie-Talkie 0 ms — nie ucina na pauzach!';
-    setPhoneState((prev) => ({ ...prev, lastScenarioNote: note, lastScenarioInspect: null }));
-    scheduleTimer(() => {
-      playWalkieEarcon('end', soundMuted);
-      setMood('okSmile');
-      setIsBusy(false);
-      scheduleTimer(() => setMood('idle'), 1400);
-    }, gesture === 'single' ? 1100 : 1500);
-  };
+      void executeSceneSequence(idx, 'single_scene', runId);
+    },
+    [cancelPlayback, executeSceneSequence, getPlayer]
+  );
 
-  const handleUploadAudioSample = (file: File) => {
-    const nextUrl = URL.createObjectURL(file);
-    setUploadedVoice({ name: file.name, url: nextUrl });
+  const playSceneById = useCallback(
+    (scenarioId: string, scrollToPhone = true) => {
+      const found = DEMO_SCENARIOS.find((s) => s.id === scenarioId);
+      if (found) playSingleScene(found, scrollToPhone);
+    },
+    [playSingleScene]
+  );
+
+  const togglePause = useCallback(() => {
+    const player = getPlayer();
+    if (pausedRef.current) {
+      pausedRef.current = false;
+      setIsPaused(false);
+      player.resume();
+    } else {
+      pausedRef.current = true;
+      setIsPaused(true);
+      player.pause();
+    }
+  }, [getPlayer]);
+
+  const nextScene = useCallback(() => {
+    const player = getPlayer();
+    player.unlock();
+    const nextIdx = activeScenarioIndex < 0 ? 0 : (activeScenarioIndex + 1) % DEMO_SCENARIOS.length;
+    const keepAuto = movieMode === 'auto_film';
+
+    cancelPlayback();
+    const runId = runIdRef.current;
+    setMovieMode(keepAuto ? 'auto_film' : 'single_scene');
+    setActiveScenarioIndex(nextIdx);
+    void executeSceneSequence(nextIdx, keepAuto ? 'auto_film' : 'single_scene', runId);
+  }, [activeScenarioIndex, cancelPlayback, executeSceneSequence, getPlayer, movieMode]);
+
+  const resetDemo = useCallback(() => {
+    cancelPlayback();
+    setPhoneState(createInitialPhoneState());
     setActiveTab('assistant');
     setGearOpen(false);
     setScenePickerOpen(false);
-    clearPlayback();
-    setIsBusy(true);
-    playRealAudioWithLipSync(nextUrl, 'Próbka głosu', () => {
-      setIsBusy(false);
-      setMood('okSmile');
-      scheduleTimer(() => setMood('idle'), 1400);
-    });
-  };
+    setMovieMode('idle');
+    setMoviePhase('idle');
+    setActiveScenarioIndex(-1);
+    setCompletedSceneIds([]);
+    setMood('idle');
+  }, [cancelPlayback]);
 
-  const handleReplayUploadedSample = () => {
-    if (!uploadedVoice) return;
-    setActiveTab('assistant');
-    clearPlayback();
-    setIsBusy(true);
-    playRealAudioWithLipSync(uploadedVoice.url, uploadedVoice.name, () => {
-      setIsBusy(false);
-      setMood('okSmile');
-      scheduleTimer(() => setMood('idle'), 1400);
-    });
-  };
+  const playSystemSound = useCallback(
+    (url: string, label: string) => {
+      const player = getPlayer();
+      player.unlock();
+      cancelPlayback();
+      const runId = runIdRef.current;
 
-  const handleInspectResult = (target: ScenarioInspectTarget) => {
+      setSystemSoundActive(true);
+      setPhoneState((prev) => ({
+        ...prev,
+        lastScenarioNote: `Dźwięk z aplikacji: ${label}.`,
+      }));
+      void player
+        .playClip(url, { playbackRate: 1.0, withLipSync: false })
+        .finally(() => {
+          if (runIdRef.current === runId) {
+            setSystemSoundActive(false);
+          }
+        });
+    },
+    [cancelPlayback, getPlayer]
+  );
+
+  const handleListenBanner = useCallback(() => {
+    const banner = phoneState.unreadBanner;
+    if (!banner) return;
+    setPhoneState((prev) => ({ ...prev, unreadBanner: null }));
+    playSystemSound(banner.soundUrl, banner.title);
+  }, [phoneState.unreadBanner, playSystemSound]);
+
+  const handleInspectResult = useCallback((target: ScenarioInspectTarget) => {
     setActiveTab(target.tab);
     if (target.inboxMode) setInboxMode(target.inboxMode);
     if (target.buildTab) setBuildTab(target.buildTab);
@@ -304,50 +401,19 @@ export function usePhoneSimulator() {
     if (target.tab === 'inbox') {
       setPhoneState((prev) => ({ ...prev, inboxBadge: 0 }));
     }
-    document.getElementById('telefon-demo')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  };
-
-  const handleFocusSpotlight = (target: PhoneSpotlightTarget) => {
-    setActiveTab(target.tab);
-    if (target.inboxMode) setInboxMode(target.inboxMode);
-    if (target.buildTab) setBuildTab(target.buildTab);
-    if (target.settingsZone) setSettingsZone(target.settingsZone);
-    setGearOpen(Boolean(target.openGear));
-    setScenePickerOpen(false);
-    setSpotlight(target);
-    document.getElementById('telefon-demo')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  };
-
-  const resetDemo = () => {
-    clearPlayback();
-    setPhoneState(createInitialPhoneState());
-    setActiveTab('assistant');
-    setGearOpen(false);
-    setScenePickerOpen(false);
-    setSpotlight(null);
-    setActiveScenarioId(null);
-    setMood('idle');
-  };
-
-  const playSystemSound = (url: string, label: string) => {
-    clearPlayback();
-    setIsBusy(true);
-    setPhoneState((prev) => ({
-      ...prev,
-      lastScenarioNote: `Odtwarzanie prawdziwego pliku z APK: ${label}.`,
-    }));
-    playRealAudioWithLipSync(url, label, () => {
-      setIsBusy(false);
-      setMood('idle');
+    document.getElementById('telefon-demo')?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'center',
     });
-  };
+  }, []);
 
-  const runScenarioById = (scenarioId: string) => {
-    const found = DEMO_SCENARIOS.find((s) => s.id === scenarioId);
-    if (!found) return;
-    document.getElementById('telefon-demo')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    void runScenario(found);
-  };
+  const activeScenario =
+    activeScenarioIndex >= 0 ? (DEMO_SCENARIOS[activeScenarioIndex] ?? null) : null;
+
+  const isPlaying =
+    moviePhase === 'human_speaking' ||
+    moviePhase === 'meister_thinking' ||
+    moviePhase === 'meister_speaking';
 
   return {
     phoneState,
@@ -368,23 +434,25 @@ export function usePhoneSimulator() {
     viseme,
     mouthLevel,
     isSpeaking,
-    isBusy,
+    isPlaying,
+    isPaused,
+    systemSoundActive,
     soundMuted,
     setSoundMuted,
-    activeScenarioId,
-    spotlight,
-    setSpotlight,
+    movieMode,
+    moviePhase,
+    activeScenarioIndex,
+    activeScenario,
+    completedSceneIds,
     timerNowMs,
-    uploadedVoice,
-    runScenario,
-    runScenarioById,
-    handleListenBanner,
-    handlePttGesture,
-    handleUploadAudioSample,
-    handleReplayUploadedSample,
-    handleInspectResult,
-    handleFocusSpotlight,
+    startAutoFilm,
+    playSingleScene,
+    playSceneById,
+    togglePause,
+    nextScene,
     resetDemo,
     playSystemSound,
+    handleListenBanner,
+    handleInspectResult,
   };
 }

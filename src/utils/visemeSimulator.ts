@@ -9,7 +9,7 @@ export interface VisemeFrame {
 const CHAR_TO_VISEME = (ch: string): { viseme: MouthViseme; level: number } => {
   const c = ch.toLowerCase();
   if ('aąä'.includes(c)) return { viseme: 'a', level: 0.92 };
-  if ('eęi y'.includes(c)) return { viseme: 'e', level: 0.72 };
+  if ('eęiy'.includes(c)) return { viseme: 'e', level: 0.72 };
   if ('oóö'.includes(c)) return { viseme: 'o', level: 0.85 };
   if ('uüw'.includes(c)) return { viseme: 'u', level: 0.68 };
   if ('fvp'.includes(c)) return { viseme: 'f', level: 0.42 };
@@ -18,8 +18,8 @@ const CHAR_TO_VISEME = (ch: string): { viseme: MouthViseme; level: number } => {
 };
 
 /**
- * Deterministic text-to-viseme timeline used when a scenario MP3 voice file
- * is not uploaded yet, ensuring smooth lip-sync & Horizon Line energy with 0 API cost.
+ * Deterministic text-to-viseme timeline used as fallback if browser blocks
+ * audio or while offline without audio decode.
  */
 export function buildVisemeTimelineFromText(text: string, durationMs: number): VisemeFrame[] {
   const clean = text.trim();
@@ -41,7 +41,6 @@ export function buildVisemeTimelineFromText(text: string, durationMs: number): V
         : CHAR_TO_VISEME(ch);
     const atMs = Math.round(i * stepMs);
 
-    // Collapse identical back-to-back consonants slightly while keeping syllable rhythm alive
     if (mapped.viseme !== lastViseme || i % 2 === 0) {
       frames.push({ atMs, viseme: mapped.viseme, mouthLevel: mapped.level });
       lastViseme = mapped.viseme;
@@ -52,122 +51,236 @@ export function buildVisemeTimelineFromText(text: string, durationMs: number): V
   return frames;
 }
 
-/** Synthesizes the crisp walkie-talkie "ti-dit!" / "dit-du!" earcon locally via Web Audio. */
-export function playWalkieEarcon(kind: 'start' | 'end' | 'silent_close', muted: boolean): void {
-  if (muted || typeof window === 'undefined') return;
-  const AudioCtx =
-    window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-  if (!AudioCtx) return;
-
-  try {
-    const ctx = new AudioCtx();
-    const now = ctx.currentTime;
-    const playTone = (freq: number, startOffset: number, dur: number, peak: number) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, now + startOffset);
-      gain.gain.setValueAtTime(0.0001, now + startOffset);
-      gain.gain.linearRampToValueAtTime(peak, now + startOffset + 0.012);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + startOffset + dur);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now + startOffset);
-      osc.stop(now + startOffset + dur + 0.02);
-    };
-
-    if (kind === 'start') {
-      playTone(690, 0, 0.075, 0.11);
-      playTone(980, 0.085, 0.095, 0.12);
-    } else if (kind === 'end') {
-      playTone(760, 0, 0.07, 0.09);
-      playTone(540, 0.08, 0.1, 0.09);
-    } else {
-      playTone(460, 0, 0.09, 0.06);
-    }
-
-    window.setTimeout(() => {
-      void ctx.close().catch(() => undefined);
-    }, 450);
-  } catch {
-    // Ignore autoplay restrictions cleanly
-  }
+export interface PlayClipOptions {
+  playbackRate: number;
+  withLipSync: boolean;
+  onFrame?: (viseme: MouthViseme, level: number) => void;
+  onMidway?: () => void;
+  midwayMs?: number;
 }
+
+export type ClipOutcome = 'ended' | 'stopped' | 'error';
 
 /**
- * Checks whether an audio URL actually exists before playing it so missing optional
- * scenario MP3 slots never throw noisy console errors.
+ * Mobile-safe persistent audio engine: maintains ONE HTMLAudioElement and ONE
+ * Web Audio pipeline (source -> analyser -> gain -> destination).
+ *
+ * Calling `unlock()` synchronously inside a user click lets iOS Safari and
+ * Android Chrome play all 12 WAV clips back-to-back without autoplay blocks,
+ * while keeping live AnalyserNode lip-sync working even when muted via GainNode.
  */
-export async function checkOptionalAudioExists(url: string): Promise<boolean> {
-  if (typeof fetch !== 'function') return false;
-  try {
-    const res = await fetch(url, { method: 'HEAD' });
-    if (!res.ok) return false;
-    const ctype = res.headers.get('content-type') || '';
-    // On Vercel SPA rewrites, a missing file returns 200 text/html!
-    return !ctype.includes('text/html');
-  } catch {
-    return false;
+export class PersistentShowcaseAudio {
+  private audio: HTMLAudioElement | null = null;
+  private ctx: AudioContext | null = null;
+  private analyser: AnalyserNode | null = null;
+  private gain: GainNode | null = null;
+  private freqBuf: Uint8Array<ArrayBuffer> | null = null;
+  private muted = false;
+  private rafId: number | null = null;
+  private activeCancel: (() => void) | null = null;
+
+  unlock(): void {
+    if (typeof window === 'undefined') return;
+    if (!this.audio) {
+      this.audio = new Audio();
+      this.audio.preload = 'auto';
+      this.audio.crossOrigin = 'anonymous';
+    }
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (AudioCtx && !this.ctx) {
+      try {
+        const ctx = new AudioCtx();
+        const source = ctx.createMediaElementSource(this.audio);
+        const analyser = ctx.createAnalyser();
+        analyser.fftSize = 512;
+        const gain = ctx.createGain();
+        gain.gain.value = this.muted ? 0 : 1;
+        source.connect(analyser);
+        analyser.connect(gain);
+        gain.connect(ctx.destination);
+        this.ctx = ctx;
+        this.analyser = analyser;
+        this.gain = gain;
+        this.freqBuf = new Uint8Array(new ArrayBuffer(analyser.frequencyBinCount));
+      } catch {
+        // Fallback: plain HTMLAudioElement playback still works without AnalyserNode
+      }
+    }
+    if (this.ctx && this.ctx.state === 'suspended') {
+      void this.ctx.resume().catch(() => undefined);
+    }
+    if (this.gain) {
+      this.gain.gain.value = this.muted ? 0 : 1;
+    } else if (this.audio) {
+      this.audio.muted = this.muted;
+    }
   }
-}
 
-/** Real-time AnalyserNode mouth driver for user-uploaded MP3/WAV voice samples or APK WAVs. */
-export function startAudioElementLipSync(
-  audioEl: HTMLAudioElement,
-  onFrame: (viseme: MouthViseme, level: number) => void
-): () => void {
-  const AudioCtx =
-    window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-  if (!AudioCtx) return () => undefined;
+  setMuted(nextMuted: boolean): void {
+    this.muted = nextMuted;
+    if (this.gain) {
+      this.gain.gain.value = nextMuted ? 0 : 1;
+    } else if (this.audio) {
+      this.audio.muted = nextMuted;
+    }
+  }
 
-  let ctx: AudioContext | null = null;
-  let rafId: number | null = null;
-  let stopped = false;
+  setPlaybackRate(rate: number): void {
+    if (this.audio) this.audio.playbackRate = rate;
+  }
 
-  try {
-    ctx = new AudioCtx();
-    const source = ctx.createMediaElementSource(audioEl);
-    const analyser = ctx.createAnalyser();
-    analyser.fftSize = 512;
-    source.connect(analyser);
-    analyser.connect(ctx.destination);
-    const buf = new Uint8Array(analyser.frequencyBinCount);
+  pause(): void {
+    if (this.audio && !this.audio.paused) {
+      this.audio.pause();
+    }
+  }
 
-    const tick = () => {
-      if (stopped) return;
-      analyser.getByteFrequencyData(buf);
-      let low = 0;
-      let mid = 0;
-      let high = 0;
-      for (let i = 2; i < 16; i += 1) low += buf[i];
-      for (let i = 16; i < 56; i += 1) mid += buf[i];
-      for (let i = 56; i < 120; i += 1) high += buf[i];
-      const lowAvg = low / (14 * 255);
-      const midAvg = mid / (40 * 255);
-      const highAvg = high / (64 * 255);
-      const level = Math.min(1, (lowAvg * 0.5 + midAvg * 1.15 + highAvg * 0.65) * 2.1);
+  resume(): void {
+    if (this.ctx && this.ctx.state === 'suspended') {
+      void this.ctx.resume().catch(() => undefined);
+    }
+    if (this.audio && this.audio.paused && this.audio.src && !this.audio.ended) {
+      void this.audio.play().catch(() => undefined);
+    }
+  }
 
-      let viseme: MouthViseme = 'closed';
-      if (level > 0.1) {
-        if (highAvg > midAvg * 0.85 && highAvg > 0.18) viseme = 's';
-        else if (lowAvg > midAvg * 1.2) viseme = level > 0.55 ? 'o' : 'u';
-        else if (level > 0.62) viseme = 'a';
-        else if (level > 0.36) viseme = 'e';
-        else viseme = 'f';
+  stop(): void {
+    if (this.activeCancel) {
+      const fn = this.activeCancel;
+      this.activeCancel = null;
+      fn();
+    }
+    this.stopLipSyncLoop();
+    if (this.audio) {
+      this.audio.pause();
+      try {
+        this.audio.currentTime = 0;
+      } catch {
+        // Ignore when audio has no loaded metadata yet
+      }
+    }
+  }
+
+  dispose(): void {
+    this.stop();
+    if (this.ctx) {
+      void this.ctx.close().catch(() => undefined);
+      this.ctx = null;
+    }
+    this.audio = null;
+    this.analyser = null;
+    this.gain = null;
+    this.freqBuf = null;
+  }
+
+  playClip(url: string, options: PlayClipOptions): Promise<ClipOutcome> {
+    this.stop();
+    this.unlock();
+    const audio = this.audio;
+    if (!audio) return Promise.resolve('error');
+
+    return new Promise<ClipOutcome>((resolve) => {
+      let settled = false;
+      let midwayFired = false;
+
+      const cleanup = () => {
+        audio.removeEventListener('ended', handleEnded);
+        audio.removeEventListener('error', handleError);
+        audio.removeEventListener('timeupdate', handleTimeUpdate);
+        this.stopLipSyncLoop();
+        if (options.withLipSync && options.onFrame) {
+          options.onFrame('closed', 0);
+        }
+      };
+
+      const finish = (outcome: ClipOutcome) => {
+        if (settled) return;
+        settled = true;
+        this.activeCancel = null;
+        cleanup();
+        resolve(outcome);
+      };
+
+      const handleEnded = () => finish('ended');
+      const handleError = () => finish('error');
+      const handleTimeUpdate = () => {
+        if (
+          !midwayFired &&
+          options.onMidway &&
+          options.midwayMs &&
+          audio.currentTime * 1000 >= options.midwayMs
+        ) {
+          midwayFired = true;
+          options.onMidway();
+        }
+      };
+
+      this.activeCancel = () => finish('stopped');
+
+      audio.addEventListener('ended', handleEnded, { once: true });
+      audio.addEventListener('error', handleError, { once: true });
+      if (options.onMidway && options.midwayMs) {
+        audio.addEventListener('timeupdate', handleTimeUpdate);
       }
 
-      onFrame(viseme, level);
-      rafId = window.requestAnimationFrame(tick);
-    };
-    rafId = window.requestAnimationFrame(tick);
-  } catch {
-    return () => undefined;
+      audio.src = url;
+      audio.playbackRate = options.playbackRate;
+      if (!this.gain) audio.muted = this.muted;
+
+      if (options.withLipSync && options.onFrame) {
+        this.startLipSyncLoop(audio, options.onFrame);
+      }
+
+      audio.play().catch(() => finish('error'));
+    });
   }
 
-  return () => {
-    stopped = true;
-    if (rafId !== null) window.cancelAnimationFrame(rafId);
-    if (ctx) void ctx.close().catch(() => undefined);
-    onFrame('closed', 0);
-  };
+  private startLipSyncLoop(
+    audio: HTMLAudioElement,
+    onFrame: (viseme: MouthViseme, level: number) => void
+  ): void {
+    this.stopLipSyncLoop();
+    const analyser = this.analyser;
+    const buf = this.freqBuf;
+
+    const tick = () => {
+      if (!audio.paused && !audio.ended && analyser && buf) {
+        analyser.getByteFrequencyData(buf);
+        let low = 0;
+        let mid = 0;
+        let high = 0;
+        for (let i = 2; i < 16; i += 1) low += buf[i];
+        for (let i = 16; i < 56; i += 1) mid += buf[i];
+        for (let i = 56; i < 120; i += 1) high += buf[i];
+        const lowAvg = low / (14 * 255);
+        const midAvg = mid / (40 * 255);
+        const highAvg = high / (64 * 255);
+        const level = Math.min(1, (lowAvg * 0.5 + midAvg * 1.15 + highAvg * 0.65) * 2.1);
+
+        let viseme: MouthViseme = 'closed';
+        if (level > 0.1) {
+          if (highAvg > midAvg * 0.85 && highAvg > 0.18) viseme = 's';
+          else if (lowAvg > midAvg * 1.2) viseme = level > 0.55 ? 'o' : 'u';
+          else if (level > 0.62) viseme = 'a';
+          else if (level > 0.36) viseme = 'e';
+          else viseme = 'f';
+        }
+        onFrame(viseme, level);
+      } else if (audio.paused) {
+        onFrame('closed', 0);
+      }
+      this.rafId = window.requestAnimationFrame(tick);
+    };
+
+    this.rafId = window.requestAnimationFrame(tick);
+  }
+
+  private stopLipSyncLoop(): void {
+    if (this.rafId !== null) {
+      window.cancelAnimationFrame(this.rafId);
+      this.rafId = null;
+    }
+  }
 }

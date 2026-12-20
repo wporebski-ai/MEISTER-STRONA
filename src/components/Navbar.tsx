@@ -1,4 +1,4 @@
-import { Download, Volume2, VolumeX } from 'lucide-react';
+import { Volume2, VolumeX } from 'lucide-react';
 import { MeisterCapIcon } from './icons/MeisterCapIcon';
 
 interface NavbarProps {
@@ -8,8 +8,8 @@ interface NavbarProps {
 
 export function Navbar({ soundMuted, onToggleMute }: NavbarProps) {
   return (
-    <header className="sticky top-0 z-40 bg-[#13151A]/90 backdrop-blur-md border-b border-[#2E3340]/85">
-      <div className="mx-auto max-w-[1220px] px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+    <header className="sticky top-0 z-40 bg-[#13151A]/92 backdrop-blur-md border-b border-[#2E3340]/85">
+      <div className="mx-auto max-w-[1140px] px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
         <a
           href="#start"
           className="inline-flex items-center gap-2.5 text-[#F8FAFC] hover:opacity-90 transition-opacity shrink-0"
@@ -19,52 +19,31 @@ export function Navbar({ soundMuted, onToggleMute }: NavbarProps) {
           </span>
           <span className="flex flex-col leading-none">
             <span className="font-display font-extrabold text-base tracking-tight">MEISTER</span>
-            <span className="text-[10px] font-mono text-[#94A3B8] uppercase tracking-wider">
-              Asystent terenowy
-            </span>
+            <span className="text-[10.5px] text-[#94A3B8]">Asystent głosowy na budowę</span>
           </span>
         </a>
-
-        <nav
-          aria-label="Nawigacja główna strony"
-          className="hidden md:flex items-center gap-5 text-xs font-semibold text-[#94A3B8]"
-        >
-          <a href="#scenariusze" className="hover:text-[#FF9F1C] transition-colors">
-            Symulator
-          </a>
-          <a href="#funkcje" className="hover:text-[#FF9F1C] transition-colors">
-            Funkcje i SOP
-          </a>
-          <a href="#przewodnik" className="hover:text-[#FF9F1C] transition-colors">
-            Pierwszy start
-          </a>
-          <a href="#sprzet" className="hover:text-[#FF9F1C] transition-colors">
-            Sprzęt i Auto
-          </a>
-        </nav>
 
         <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={onToggleMute}
             aria-pressed={soundMuted}
-            aria-label={soundMuted ? 'Włącz dźwięki symulatora' : 'Wycisz dźwięki symulatora'}
-            className="min-h-[38px] px-2.5 sm:px-3 rounded-xl bg-[#1E2129] border border-[#2E3340] hover:border-[#FF9F1C]/55 text-xs font-semibold text-[#F8FAFC] inline-flex items-center gap-1.5 cursor-pointer"
+            aria-label={soundMuted ? 'Włącz dźwięk pokazu' : 'Wycisz dźwięk pokazu'}
+            className="min-h-[40px] px-3 rounded-xl bg-[#1E2129] border border-[#2E3340] hover:border-[#FF9F1C]/55 text-xs font-semibold text-[#F8FAFC] inline-flex items-center gap-1.5 cursor-pointer"
           >
             {soundMuted ? (
-              <VolumeX className="w-3.5 h-3.5 text-rose-300" aria-hidden="true" />
+              <VolumeX className="w-4 h-4 text-rose-300" aria-hidden="true" />
             ) : (
-              <Volume2 className="w-3.5 h-3.5 text-[#FF9F1C]" aria-hidden="true" />
+              <Volume2 className="w-4 h-4 text-[#FF9F1C]" aria-hidden="true" />
             )}
-            <span className="hidden sm:inline">{soundMuted ? 'Dźwięk WYŁ' : 'Dźwięk WŁ'}</span>
+            <span>{soundMuted ? 'Dźwięk WYŁ' : 'Dźwięk WŁ'}</span>
           </button>
 
           <a
             href="#beta-pobierz"
-            className="min-h-[38px] px-3 sm:px-4 rounded-xl wp-brand-gradient text-xs font-bold inline-flex items-center gap-1.5 hover:opacity-95 transition-opacity"
+            className="min-h-[40px] px-3.5 sm:px-4 rounded-xl wp-brand-gradient text-xs sm:text-[13px] font-bold inline-flex items-center hover:opacity-95 transition-opacity"
           >
-            <Download className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-            <span>APK / Beta</span>
+            Dołącz do testów
           </a>
         </div>
       </div>

@@ -20,8 +20,8 @@ export function takeSimSnapshot(state: SimPhoneState): SimStateSnapshot {
 
 /**
  * Clean, empty initial state — identical to freshly installed `meister.apk`
- * with zero personal data. Projects, items, reminders, SOPs and memories appear
- * live as the visitor runs demo scenes.
+ * with zero personal data. Projects, items, reminders and memories appear
+ * live as the showcase movie plays.
  */
 export function createInitialPhoneState(): SimPhoneState {
   return {
@@ -53,7 +53,7 @@ export function createInitialPhoneState(): SimPhoneState {
       {
         id: 'msg-init-1',
         sender: 'assistant',
-        text: 'Aplikacja jest pusta — tak jak od razu po instalacji. Wybierz gotową scenkę u góry albo kliknij przycisk poniżej, żeby zobaczyć na żywo jak Meister układa robotę w szufladach.',
+        text: 'Telefon jest czysty — dokładnie tak jak zaraz po instalacji. Kliknij „Zobacz jak to działa”, żeby posłuchać jak Meister układa robotę w locie.',
         timeLabel: '07:45',
         channel: 'system',
         expectsReply: false,
@@ -83,7 +83,7 @@ export function createInitialPhoneState(): SimPhoneState {
       notifications: true,
       bluetooth: true,
       location: true,
-      battery: false, // 4/5 so visitors can click the 5th permission and see auto-collapse
+      battery: false,
     },
     defaultAssistantEnabled: true,
     bleConnected: true,

@@ -16,7 +16,6 @@ import type {
   DemoScenario,
   InboxMode,
   MouthViseme,
-  PhoneSpotlightTarget,
   SettingsZoneId,
   SimMood,
   SimPhoneState,
@@ -48,8 +47,6 @@ interface PhoneSimulatorFrameProps {
   isBusy: boolean;
   soundMuted: boolean;
   timerNowMs: number;
-  spotlight: PhoneSpotlightTarget | null;
-  onDismissSpotlight: () => void;
   onChangeTab: (tab: SimTab) => void;
   onChangeInboxMode: (mode: InboxMode) => void;
   onChangeBuildTab: (tab: BuildCategoryTab) => void;
@@ -81,44 +78,18 @@ interface PhoneSimulatorFrameProps {
 }
 
 export function PhoneSimulatorFrame(props: PhoneSimulatorFrameProps) {
-  const { state, activeTab, spotlight } = props;
+  const { state, activeTab } = props;
   const [clockText] = useState('10:24');
 
   const routeBadge =
     state.audioRoute === 'car_hfp'
-      ? 'AUTO HFP'
+      ? 'AUTO'
       : state.audioRoute === 'bt_headset'
         ? 'BT'
         : '90%';
 
   return (
     <div id="telefon-demo" className="relative flex flex-col items-center">
-      {/* Guided Tour Arrow Callout */}
-      <AnimatePresence>
-        {spotlight && (
-          <motion.div
-            key={spotlight.id}
-            initial={{ opacity: 0, y: -8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            className="mb-3 w-full max-w-[390px] rounded-2xl bg-[#1E2129] border border-[#FF9F1C]/65 px-3.5 py-2.5 shadow-[0_12px_28px_rgba(0,0,0,0.55)] flex items-start justify-between gap-2"
-          >
-            <div>
-              <p className="text-[11px] font-bold text-[#FF9F1C]">{spotlight.hintTitle} ↓</p>
-              <p className="text-[11.5px] text-[#F8FAFC] leading-snug">{spotlight.hintText}</p>
-            </div>
-            <button
-              type="button"
-              onClick={props.onDismissSpotlight}
-              aria-label="Ukryj podpowiedź"
-              className="p-1 text-[#94A3B8] hover:text-[#F8FAFC] cursor-pointer shrink-0"
-            >
-              <X className="w-3.5 h-3.5" aria-hidden="true" />
-            </button>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
       {/* Rugged Android Phone Bezel */}
       <div className="relative w-full max-w-[388px] rounded-[42px] bg-[#0B0D11] border-[6px] border-[#252932] shadow-[0_32px_90px_rgba(0,0,0,0.75),0_0_0_1px_rgba(255,159,28,0.16)] overflow-hidden">
         {/* Android Status Bar */}
@@ -134,8 +105,8 @@ export function PhoneSimulatorFrame(props: PhoneSimulatorFrameProps) {
           </div>
         </div>
 
-        {/* Taller Screen Viewport so 1:1 workshop square + chat + CTA breathe comfortably */}
-        <div className="relative h-[660px] sm:h-[690px] flex flex-col bg-[#13151A] overflow-hidden">
+        {/* Screen Viewport */}
+        <div className="relative h-[650px] sm:h-[680px] flex flex-col bg-[#13151A] overflow-hidden">
           <AnimatePresence>
             {state.unreadBanner && (
               <motion.div
@@ -163,7 +134,7 @@ export function PhoneSimulatorFrame(props: PhoneSimulatorFrameProps) {
                     className="min-h-[30px] px-2.5 rounded-lg wp-brand-gradient text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer"
                   >
                     <Volume2 className="w-3 h-3" aria-hidden="true" />
-                    <span>Odsłuchaj</span>
+                    <span>Dzwonek</span>
                   </button>
                   <button
                     type="button"
@@ -182,15 +153,12 @@ export function PhoneSimulatorFrame(props: PhoneSimulatorFrameProps) {
             {activeTab === 'assistant' && (
               <PhoneStageTab
                 state={state}
-                scenarioCount={props.scenarios.length}
                 mood={props.mood}
                 viseme={props.viseme}
                 mouthLevel={props.mouthLevel}
                 isSpeaking={props.isSpeaking}
                 isBusy={props.isBusy}
                 timerNowMs={props.timerNowMs}
-                spotlightHud={spotlight?.id === 'hud_panel'}
-                spotlightGear={spotlight?.id === 'gear_sheet'}
                 onSelectDayMode={props.onSelectDayMode}
                 onSelectProject={props.onSelectProject}
                 onOpenGear={() => props.onSetGearOpen(true)}
@@ -210,7 +178,6 @@ export function PhoneSimulatorFrame(props: PhoneSimulatorFrameProps) {
                 state={state}
                 mode={props.inboxMode}
                 buildTab={props.buildTab}
-                spotlightSwitch={spotlight?.id === 'inbox_switch'}
                 onChangeMode={props.onChangeInboxMode}
                 onChangeBuildTab={props.onChangeBuildTab}
                 onSelectProject={(id) => props.onSelectProject(id)}
@@ -230,9 +197,6 @@ export function PhoneSimulatorFrame(props: PhoneSimulatorFrameProps) {
               <PhoneSettingsTab
                 state={state}
                 zone={props.settingsZone}
-                spotlightReadiness={spotlight?.id === 'readiness_card'}
-                spotlightPtt={spotlight?.id === 'ptt_status'}
-                spotlightPlaces={spotlight?.id === 'places_radius'}
                 onChangeZone={props.onChangeSettingsZone}
                 onGrantReadiness={props.onGrantReadiness}
                 onChangeAudioRoute={props.onChangeAudioRoute}
@@ -250,7 +214,7 @@ export function PhoneSimulatorFrame(props: PhoneSimulatorFrameProps) {
             {(
               [
                 { id: 'assistant', label: 'Meister' },
-                { id: 'inbox', label: 'Skrzynka', icon: ClipboardList },
+                { id: 'inbox', label: 'Lista spraw', icon: ClipboardList },
                 { id: 'history', label: 'Historia', icon: Clock },
                 { id: 'settings', label: 'Ustawienia', icon: Wrench },
               ] as const
@@ -323,10 +287,10 @@ export function PhoneSimulatorFrame(props: PhoneSimulatorFrameProps) {
       <button
         type="button"
         onClick={props.onResetDemo}
-        className="mt-3 inline-flex items-center gap-1.5 text-[11px] text-[#94A3B8] hover:text-[#FF9F1C] transition-colors cursor-pointer"
+        className="mt-3 inline-flex items-center gap-1.5 text-xs text-[#94A3B8] hover:text-[#FF9F1C] transition-colors cursor-pointer"
       >
         <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-        <span>Wyczyść telefon do zera (reset demo)</span>
+        <span>Wyczyść telefon do zera</span>
       </button>
     </div>
   );

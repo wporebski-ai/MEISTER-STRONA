@@ -186,7 +186,7 @@ export function PhoneSettingsTab({
           >
             <p className="font-bold text-[11px] flex items-center gap-1.5">
               <Headphones className="w-3.5 h-3.5 text-[#FF9F1C]" aria-hidden="true" />
-              <span>Symuluj aktywne wyjście audio (ADR-0007)</span>
+              <span>Wyjście dźwięku (auto / słuchawka / telefon)</span>
             </p>
             <div className="grid grid-cols-3 gap-1">
               {(
@@ -280,7 +280,7 @@ export function PhoneSettingsTab({
               </p>
               {state.memories.length === 0 ? (
                 <p className="text-[10px] text-[#94A3B8]">
-                  Pamięć jest pusta — uruchom scenkę 09 (Slang / DE), żeby zobaczyć jak powstaje 1-slotowy Słownik slangu.
+                  Pamięć jest pusta — włącz scenkę „Pamięć budowy”, żeby zobaczyć kod bramy i kolor fugi u Nowaka.
                 </p>
               ) : (
                 state.memories.map((m) => (

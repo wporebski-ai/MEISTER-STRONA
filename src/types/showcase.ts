@@ -21,6 +21,14 @@ export type SimMood =
 
 export type MouthViseme = 'closed' | 'a' | 'e' | 'f' | 'o' | 's' | 'u';
 
+export type MoviePhase =
+  | 'idle'
+  | 'human_speaking'
+  | 'meister_thinking'
+  | 'meister_speaking'
+  | 'scene_done'
+  | 'film_finished';
+
 export interface SimProject {
   id: string;
   name: string;
@@ -62,7 +70,7 @@ export interface SimTimedReminder {
   id: string;
   title: string;
   dayOffset: number;
-  timeLabel: string; // e.g. "10:00"
+  timeLabel: string; // e.g. "09:00"
   remindBeforeMinutes?: number;
   done: boolean;
   tag?: ContextTag;
@@ -199,76 +207,24 @@ export interface ScenarioInspectTarget {
   label: string;
 }
 
-export interface PhoneSpotlightTarget {
-  id:
-    | 'hud_panel'
-    | 'gear_sheet'
-    | 'inbox_switch'
-    | 'readiness_card'
-    | 'ptt_status'
-    | 'places_radius'
-    | 'mic_bar';
-  tab: SimTab;
-  inboxMode?: InboxMode;
-  buildTab?: BuildCategoryTab;
-  settingsZone?: SettingsZoneId;
-  openGear?: boolean;
-  hintTitle: string;
-  hintText: string;
-}
-
-export interface ScenarioStep {
-  phase: 'user_speaking' | 'thinking' | 'assistant_speaking' | 'follow_up_user' | 'follow_up_assistant';
-  durationMs: number;
-  mood: SimMood;
-  text: string;
-  banner?: SimAndroidBanner;
-  systemSoundUrl?: string;
-}
-
 export interface DemoScenario {
   id: string;
   number: string;
-  shortLabel: string;
-  badge: string;
-  title: string;
-  situation: string;
-  userUtterance: string;
-  meisterReply: string;
-  followUpUser?: string;
-  followUpReply?: string;
-  expectsReplyAfter: boolean;
-  underTheHoodNote: string;
-  audioSlotUrl: string;
-  systemSoundUrl?: string;
-  voiceLang?: VoiceLanguage;
+  icon: string;
+  shortTitle: string;
+  hint: string;
+  humanText: string;
+  meisterText: string;
+  humanAudioUrl: string;
+  meisterAudioUrl: string;
+  preReplyMood: SimMood;
+  speakingBaseMood: SimMood;
+  speakingMidMood?: SimMood;
+  endMood: SimMood;
+  resultSummaryPl: string;
   inspectTarget: ScenarioInspectTarget;
-  applyMutation: (prev: SimPhoneState, nowMs: number) => SimPhoneState;
-}
-
-export interface GuidedTourStep {
-  id: string;
-  stepNumber: string;
-  title: string;
-  summary: string;
-  details: string;
-  buttonLabel: string;
-  spotlight: PhoneSpotlightTarget;
-}
-
-export interface TalkExample {
-  id: string;
-  category:
-    | 'Zakupy i obmiary'
-    | 'Plan i Terminy'
-    | 'Stoper i Fajrant'
-    | 'W aucie i Mapy'
-    | 'Slang i PL/DE'
-    | 'Cisza i Auto-nasłuch';
-  phrase: string;
-  outcome: string;
-  listenAfter: boolean;
-  scenarioId?: string;
+  prepareBeforeHuman?: (prev: SimPhoneState, nowMs: number) => SimPhoneState;
+  applyAfterMeister: (prev: SimPhoneState, nowMs: number) => SimPhoneState;
 }
 
 export interface ApkReleaseInfo {

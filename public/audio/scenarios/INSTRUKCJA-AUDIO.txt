@@ -1,19 +1,15 @@
-SLOTY PRÓBEK GŁOSU DLA 9 SCENEK POKAZOWYCH (0 zużycia API TTS)
+NAGRANIA GŁOSOWE DO 6 SCENEK POKAZOWYCH (0 zapytań do API na żywo)
 
-Po wyborze docelowego silnika głosu (np. ElevenLabs / Fish Audio) wrzuć do tego
-folderu pliki MP3 o poniższych nazwach. Symulator telefonu wykryje je
-automatycznie i odtworzy prawdziwy głos Meistra z żywą synchronizacją ruchu ust
-i bursztynowej Linii Stanu:
+W tym folderze leży 12 statycznych plików WAV (24 kHz mono, 16-bit PCM,
+bez chunka C2PA, z 60 ms oddechu na starcie i 550 ms ciszy na końcu):
 
-- scenario-01.mp3  -> Zakupy z auto-sumowaniem (budowa Kowalski)
-- scenario-02.mp3  -> Zakres prac i obmiary (eksport JSON v1.0)
-- scenario-03.mp3  -> Plan dnia (2 sprawy) + podwójny budzik Terminu
-- scenario-04.mp3  -> Stoper bez wybranej budowy + Auto-nasłuch
-- scenario-05.mp3  -> Procedura SOP (checklista kroków na budowie)
-- scenario-06.mp3  -> Guzik Zello BLE w kieszeni (2x klik; gra też /audio/system/meister_no_notifications.wav)
-- scenario-07.mp3  -> Bluetooth w aucie (#auto HFP) + Mapy Wrocław i Muzyka
-- scenario-08.mp3  -> Dwukierunkowy #dom (powrót na Wi-Fi / wyjście rano)
-- scenario-09.mp3  -> Własny slang (1 slot Pamięci) + tryb PL/DE u Nowaka
+- 01_human.wav / 01_meister.wav  -> 1. Zakupy w biegu (Kowalski: cement 5 -> 15 worków + 2 tarcze)
+- 02_human.wav / 02_meister.wav  -> 2. Obmiar pod wycenę (Nowak: kostka 48 m2, obrzeża 30 mb, ciasny wjazd)
+- 03_human.wav / 03_meister.wav  -> 3. Stoper i tempo (Korytowanie 2h20 -> Ustawianie obrzeży u Kowalskiego)
+- 04_human.wav / 04_meister.wav  -> 4. Pogoda i termin (Gruszka z betonem 09:00, budzik 08:30, przymrozek -3 C)
+- 05_human.wav / 05_meister.wav  -> 5. Pamięć budowy (Nowak: kod bramy 2480, fuga bazaltowa)
+- 06_human.wav / 06_meister.wav  -> 6. Raport po robocie (6h 30m na stoperze, przypomnienie o cemencie na rano)
 
-Bez tych plików strona działa płynnie z animacją 6 wizemów ust i fali głosu,
-a dla 2x klik PTT i alarmów gra prawdziwe pliki WAV/MP3 z APK.
+Podmiana głosu człowieka na własny:
+Wystarczy podmienić dowolny plik NN_human.wav swoim nagraniem o tej samej nazwie
+i uruchomić:  node scripts/generate-voices.mjs --fix-existing

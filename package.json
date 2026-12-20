@@ -8,7 +8,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "lint": "tsc --noEmit",
-    "test": "tsx --test src/utils/*.test.ts"
+    "test": "tsx --test src/utils/*.test.ts",
+    "voices": "node scripts/generate-voices.mjs"
   },
   "dependencies": {
     "lucide-react": "^0.546.0",
@@ -17,6 +18,7 @@
     "react-dom": "^19.0.1"
   },
   "devDependencies": {
+    "@google/genai": "3.9.0",
     "@tailwindcss/vite": "^4.3.3",
     "@types/node": "^22.14.0",
     "@types/react": "^19.3.0",

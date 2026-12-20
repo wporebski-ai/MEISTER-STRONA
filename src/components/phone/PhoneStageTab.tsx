@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { ExternalLink, ListVideo, Navigation, Sparkles } from 'lucide-react';
+import { ExternalLink, Navigation, Play, Sparkles } from 'lucide-react';
 import type {
   AssistantDayMode,
   MouthViseme,
@@ -10,15 +10,12 @@ import { PhoneWorkshopStage } from './PhoneWorkshopStage';
 
 interface PhoneStageTabProps {
   state: SimPhoneState;
-  scenarioCount: number;
   mood: SimMood;
   viseme: MouthViseme;
   mouthLevel: number;
   isSpeaking: boolean;
   isBusy: boolean;
   timerNowMs: number;
-  spotlightHud?: boolean;
-  spotlightGear?: boolean;
   onSelectDayMode: (mode: AssistantDayMode) => void;
   onSelectProject: (projectId: string | null) => void;
   onOpenGear: () => void;
@@ -31,15 +28,12 @@ interface PhoneStageTabProps {
 
 export function PhoneStageTab({
   state,
-  scenarioCount,
   mood,
   viseme,
   mouthLevel,
   isSpeaking,
   isBusy,
   timerNowMs,
-  spotlightHud,
-  spotlightGear,
   onSelectDayMode,
   onSelectProject,
   onOpenGear,
@@ -59,10 +53,12 @@ export function PhoneStageTab({
     mood === 'listening'
       ? 'Słucha wypowiedzi...'
       : mood === 'thinking' || mood === 'writing'
-        ? 'Układa w szufladach...'
-        : isSpeaking
-          ? 'Meister odpowiada...'
-          : `Wybierz scenkę głosową (${scenarioCount})`;
+        ? 'Zapisuje w telefonie...'
+        : mood === 'reading' && !isSpeaking
+          ? 'Sprawdza notatki...'
+          : isSpeaking
+            ? 'Meister odpowiada...'
+            : 'Puść rozmowę pokazową';
 
   return (
     <div className="flex flex-col h-full min-h-0 bg-[#13151A]">
@@ -73,8 +69,6 @@ export function PhoneStageTab({
         mouthLevel={mouthLevel}
         isSpeaking={isSpeaking}
         timerNowMs={timerNowMs}
-        spotlightHud={spotlightHud}
-        spotlightGear={spotlightGear}
         onSelectDayMode={onSelectDayMode}
         onSelectProject={onSelectProject}
         onOpenGear={onOpenGear}
@@ -134,7 +128,6 @@ export function PhoneStageTab({
               </div>
               <span className="mt-0.5 px-1 text-[9px] font-mono text-[#94A3B8]/80">
                 {msg.timeLabel}
-                {msg.channel === 'ptt' ? ' · PTT' : msg.channel === 'auto_bt' ? ' · Auto HFP' : ''}
               </span>
             </div>
           );
@@ -142,19 +135,18 @@ export function PhoneStageTab({
         <div ref={feedEndRef} />
       </div>
 
-      {/* Bottom honest scene-picker button (no fake microphone!) */}
+      {/* Bottom honest scene-picker button */}
       <div className="shrink-0 border-t border-[#2E3340] bg-[#0E1014] px-3 py-2.5 flex items-center gap-2">
         <button
           type="button"
-          disabled={isBusy}
           onClick={onOpenScenePicker}
-          className={`flex-1 min-h-[42px] rounded-2xl px-3.5 text-[12px] font-bold inline-flex items-center justify-center gap-2 cursor-pointer transition-opacity disabled:opacity-75 ${
+          className={`flex-1 min-h-[42px] rounded-2xl px-3.5 text-[12px] font-bold inline-flex items-center justify-center gap-2 cursor-pointer transition-opacity ${
             isBusy
               ? 'bg-[#FF9F1C]/20 border border-[#FF9F1C]/60 text-[#FDE68A]'
               : 'wp-brand-gradient shadow-[0_6px_18px_rgba(255,159,28,0.28)]'
           }`}
         >
-          <ListVideo className="w-4 h-4 shrink-0" aria-hidden="true" />
+          <Play className="w-3.5 h-3.5 fill-current shrink-0" aria-hidden="true" />
           <span>{busyButtonLabel}</span>
         </button>
 
@@ -162,7 +154,7 @@ export function PhoneStageTab({
           type="button"
           onClick={onToggleLanguage}
           aria-pressed={state.voiceLanguage === 'de'}
-          title="Przełącz język rozmowy PL/DE (zapisy w bazie zawsze po polsku)"
+          title="Przełącz język rozmowy PL/DE"
           className={`min-h-[42px] min-w-[42px] rounded-2xl border text-[11px] font-mono font-bold cursor-pointer ${
             state.voiceLanguage === 'de'
               ? 'bg-[#F97316]/20 border-[#F97316]/70 text-[#FDE68A]'

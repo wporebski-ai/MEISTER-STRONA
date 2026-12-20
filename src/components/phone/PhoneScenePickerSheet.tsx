@@ -11,8 +11,8 @@ interface PhoneScenePickerSheetProps {
 }
 
 /**
- * Honest zero-API bottom sheet inside the phone simulator: lets visitors tap any
- * of the 9 pre-built field scenarios without pretending the browser has live AI.
+ * Clean bottom sheet inside the phone simulator letting visitors tap any of the
+ * 6 two-voice showcase scenarios directly inside the phone preview.
  */
 export function PhoneScenePickerSheet({
   open,
@@ -27,7 +27,7 @@ export function PhoneScenePickerSheet({
         <div className="absolute inset-0 z-50 flex flex-col justify-end">
           <motion.button
             type="button"
-            aria-label="Zamknij wybór scenki"
+            aria-label="Zamknij wybór rozmowy"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -37,7 +37,7 @@ export function PhoneScenePickerSheet({
           <motion.div
             role="dialog"
             aria-modal="true"
-            aria-label="Wybierz scenkę głosową"
+            aria-label="Wybierz rozmowę pokazową"
             initial={{ y: '100%' }}
             animate={{ y: 0 }}
             exit={{ y: '100%' }}
@@ -47,16 +47,16 @@ export function PhoneScenePickerSheet({
             <div className="px-3.5 pt-3 pb-2.5 border-b border-[#2E3340] flex items-center justify-between gap-2 shrink-0">
               <div>
                 <p className="text-[11px] font-bold uppercase tracking-wider text-[#FF9F1C]">
-                  Scenki pokazowe ({scenarios.length})
+                  Rozmowy pokazowe ({scenarios.length})
                 </p>
                 <p className="text-[10.5px] text-[#94A3B8]">
-                  Kliknij przykład, żeby zobaczyć jak Meister układa go w aplikacji.
+                  Kliknij przykład, żeby usłyszeć rozmowę i zobaczyć zapis.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={onClose}
-                aria-label="Zamknij listę scenek"
+                aria-label="Zamknij listę rozmów"
                 className="p-1.5 rounded-lg bg-[#252932] border border-[#2E3340] text-[#F8FAFC] cursor-pointer shrink-0"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
@@ -82,11 +82,11 @@ export function PhoneScenePickerSheet({
                   >
                     <div className="min-w-0 flex-1">
                       <p className="text-[11.5px] font-bold text-[#F8FAFC] flex items-center gap-1.5">
-                        <span className="font-mono text-[10px] text-[#FF9F1C]">{sc.number}</span>
-                        <span className="truncate">{sc.title}</span>
+                        <span aria-hidden="true">{sc.icon}</span>
+                        <span className="truncate">{sc.shortTitle}</span>
                       </p>
                       <p className="text-[10px] text-[#94A3B8] line-clamp-2 mt-0.5 leading-snug">
-                        „{sc.userUtterance}”
+                        „{sc.humanText}”
                       </p>
                     </div>
                     <Play className="w-3.5 h-3.5 text-[#FF9F1C] shrink-0 mt-1" aria-hidden="true" />
@@ -101,7 +101,7 @@ export function PhoneScenePickerSheet({
                 onClick={onClose}
                 className="w-full min-h-[38px] px-3 rounded-xl wp-brand-gradient text-[11px] font-bold inline-flex items-center justify-center gap-1.5"
               >
-                <span>Chcesz mówić własnym głosem do AI? Zapisz się na Betę</span>
+                <span>Chcesz mówić własnym głosem? Dołącz do testów</span>
                 <ArrowRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               </a>
             </div>

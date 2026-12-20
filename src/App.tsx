@@ -1,11 +1,11 @@
-import { ArrowDown, ShieldCheck, Smartphone, Zap } from 'lucide-react';
+import { ShieldCheck } from 'lucide-react';
 import { BetaAndDownloadSection } from './components/BetaAndDownloadSection';
-import { FeaturesOverviewSection } from './components/FeaturesOverviewSection';
-import { GuidedTourSection } from './components/GuidedTourSection';
-import { HardwareEcosystemSection } from './components/HardwareEcosystemSection';
+import { MoviePlayerCard } from './components/MoviePlayerCard';
 import { Navbar } from './components/Navbar';
 import { PhoneSimulatorFrame } from './components/phone/PhoneSimulatorFrame';
-import { ScenarioDeckPanel } from './components/ScenarioDeckPanel';
+import { SimpleHowItWorksSection } from './components/SimpleHowItWorksSection';
+import { TechnicalDetailsAccordion } from './components/TechnicalDetailsAccordion';
+import { TryItYourselfSection } from './components/TryItYourselfSection';
 import { DEMO_SCENARIOS } from './data/scenariosData';
 import { usePhoneSimulator } from './hooks/usePhoneSimulator';
 import type {
@@ -33,95 +33,51 @@ export function App() {
       />
 
       <main id="start">
-        <section className="mx-auto max-w-[1220px] px-4 sm:px-6 pt-6 sm:pt-10 pb-12">
-          {/* Ultra-clear 3-step Hero for first-time visitors */}
-          <div className="max-w-3xl space-y-4 mb-6 sm:mb-8">
-            <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#FF9F1C]/15 border border-[#FF9F1C]/45 text-[#FDE68A] font-bold">
-                <Zap className="w-3 h-3 text-[#FF9F1C]" aria-hidden="true" />
-                <span>Pokazówka bez AI · Gotowe scenki</span>
-              </span>
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#1E2129] border border-[#2E3340] text-[#94A3B8]">
-                <Smartphone className="w-3 h-3 text-[#FF9F1C]" aria-hidden="true" />
-                <span>Pusty telefon jak po instalacji</span>
-              </span>
-            </div>
-
+        {/* Clean 1-sentence Hero + Phone & 2-voice Auto-Film centerpiece */}
+        <section
+          id="pokaz-glosowy"
+          className="mx-auto max-w-[1140px] px-4 sm:px-6 pt-7 sm:pt-11 pb-12"
+        >
+          <div className="max-w-3xl space-y-3 mb-7 sm:mb-9">
             <h1 className="font-display text-3xl sm:text-5xl font-extrabold tracking-tight leading-[1.08] text-[#F8FAFC]">
-              Głosowy asystent na budowę i do ogrodu.{' '}
+              Mówisz z budowy —{' '}
               <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#FF9F1C] via-[#FBBF24] to-[#F97316]">
-                Ręce wolne, zero klikania.
+                Meister sam układa zakupy, pomiary i przypomina o terminach.
               </span>
             </h1>
-
-            <p className="text-sm sm:text-base text-[#94A3B8] max-w-2xl leading-relaxed">
-              Na żywo w APK mówisz własnym głosem do AI z kieszeni lub auta. Poniżej masz{' '}
-              <strong className="text-[#F8FAFC]">czystą aplikację startową</strong> — kliknij pigułkę z numerem scenki tuż nad telefonem, żeby zobaczyć jak wypełnia się sama.
+            <p className="text-base sm:text-lg text-[#94A3B8] max-w-2xl leading-relaxed">
+              Ręce zostają na robocie, a telefon w kieszeni. Kliknij poniżej i posłuchaj, jak to działa w praktyce.
             </p>
-
-            {/* Quick 3-step visual strip */}
-            <div className="flex flex-wrap items-center gap-2 text-[11.5px] font-semibold">
-              <span className="rounded-xl bg-[#1E2129] border border-[#2E3340] px-3 py-1.5 text-[#F8FAFC]">
-                <strong className="text-[#FF9F1C]">1.</strong> Kliknij scenkę poniżej
-              </span>
-              <span className="text-[#FF9F1C]" aria-hidden="true">→</span>
-              <span className="rounded-xl bg-[#1E2129] border border-[#2E3340] px-3 py-1.5 text-[#F8FAFC]">
-                <strong className="text-[#FF9F1C]">2.</strong> Sprawdź Skrzynkę i SOP
-              </span>
-              <span className="text-[#FF9F1C]" aria-hidden="true">→</span>
-              <a
-                href="#beta-pobierz"
-                className="rounded-xl wp-brand-gradient px-3 py-1.5 inline-flex items-center gap-1"
-              >
-                <span><strong>3.</strong> Chcesz prawdziwe AI? Dołącz do Bety</span>
-                <ArrowDown className="w-3.5 h-3.5" aria-hidden="true" />
-              </a>
-            </div>
           </div>
 
-          {/* Sticky-style Mobile Scene Pills directly ABOVE the phone frame so mobile users never lose context */}
-          <div className="mb-4 space-y-1.5">
-            <p className="text-[10.5px] font-mono uppercase tracking-wider text-[#94A3B8]">
-              Wybierz scenkę (zobaczysz efekt od razu w telefonie):
-            </p>
-            <div
-              role="tablist"
-              aria-label="Szybki wybór scenki pokazowej"
-              className="flex gap-1.5 overflow-x-auto studio-scroll pb-1.5"
-            >
-              {DEMO_SCENARIOS.map((sc) => {
-                const active = sim.activeScenarioId === sc.id;
-                return (
-                  <button
-                    key={sc.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={active}
-                    disabled={sim.isBusy && !active}
-                    onClick={(e) => {
-                      e.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-                      void sim.runScenario(sc);
-                    }}
-                    className={`amber-underline-tab shrink-0 min-h-[38px] px-3 rounded-xl border text-[11.5px] font-bold cursor-pointer transition-colors disabled:opacity-55 ${
-                      active
-                        ? 'bg-[#FF9F1C]/20 border-[#FF9F1C] text-[#FDE68A]'
-                        : 'bg-[#1E2129] border-[#2E3340] text-[#F8FAFC] hover:border-[#FF9F1C]/60'
-                    }`}
-                  >
-                    <span className="font-mono text-[#FF9F1C] mr-1">{sc.number}</span>
-                    <span>{sc.shortLabel}</span>
-                  </button>
-                );
-              })}
+          <div
+            id="pokaz-scena"
+            className="grid lg:grid-cols-[400px_minmax(0,1fr)] gap-7 xl:gap-10 items-start scroll-mt-20"
+          >
+            {/* On mobile: MoviePlayerCard sits FIRST so "Zobacz jak to działa" + subtitles are immediately visible */}
+            <div className="order-1 lg:order-2">
+              <MoviePlayerCard
+                scenarios={DEMO_SCENARIOS}
+                movieMode={sim.movieMode}
+                moviePhase={sim.moviePhase}
+                activeScenarioIndex={sim.activeScenarioIndex}
+                activeScenario={sim.activeScenario}
+                completedSceneIds={sim.completedSceneIds}
+                isPaused={sim.isPaused}
+                soundMuted={sim.soundMuted}
+                onStartAutoFilm={sim.startAutoFilm}
+                onSelectScene={(sc) => sim.playSingleScene(sc, false)}
+                onTogglePause={sim.togglePause}
+                onNextScene={sim.nextScene}
+                onInspectResult={sim.handleInspectResult}
+              />
             </div>
-          </div>
 
-          <div className="grid lg:grid-cols-[410px_minmax(0,1fr)] gap-8 xl:gap-10 items-start">
-            <div className="lg:sticky lg:top-20">
+            <div className="order-2 lg:order-1 lg:sticky lg:top-20">
               <PhoneSimulatorFrame
                 state={sim.phoneState}
                 scenarios={DEMO_SCENARIOS}
-                activeScenarioId={sim.activeScenarioId}
+                activeScenarioId={sim.activeScenario?.id ?? null}
                 activeTab={sim.activeTab}
                 inboxMode={sim.inboxMode}
                 buildTab={sim.buildTab}
@@ -132,18 +88,16 @@ export function App() {
                 viseme={sim.viseme}
                 mouthLevel={sim.mouthLevel}
                 isSpeaking={sim.isSpeaking}
-                isBusy={sim.isBusy}
+                isBusy={sim.isPlaying}
                 soundMuted={sim.soundMuted}
                 timerNowMs={sim.timerNowMs}
-                spotlight={sim.spotlight}
-                onDismissSpotlight={() => sim.setSpotlight(null)}
                 onChangeTab={handleChangeTab}
                 onChangeInboxMode={sim.setInboxMode}
                 onChangeBuildTab={sim.setBuildTab}
                 onChangeSettingsZone={sim.setSettingsZone}
                 onSetGearOpen={sim.setGearOpen}
                 onSetScenePickerOpen={sim.setScenePickerOpen}
-                onSelectScenario={(sc) => void sim.runScenario(sc)}
+                onSelectScenario={(sc) => sim.playSingleScene(sc, false)}
                 onToggleMute={() => sim.setSoundMuted((m) => !m)}
                 onResetDemo={sim.resetDemo}
                 onSelectDayMode={(mode: AssistantDayMode) =>
@@ -293,46 +247,34 @@ export function App() {
                 }
               />
             </div>
-
-            <ScenarioDeckPanel
-              scenarios={DEMO_SCENARIOS}
-              activeScenarioId={sim.activeScenarioId}
-              isBusy={sim.isBusy}
-              lastScenarioNote={sim.phoneState.lastScenarioNote}
-              lastScenarioInspect={sim.phoneState.lastScenarioInspect}
-              uploadedVoiceName={sim.uploadedVoice?.name ?? null}
-              onRunScenario={(sc) => void sim.runScenario(sc)}
-              onInspectResult={sim.handleInspectResult}
-              onPttGesture={sim.handlePttGesture}
-              onUploadAudioSample={sim.handleUploadAudioSample}
-              onReplayUploadedSample={sim.handleReplayUploadedSample}
-            />
           </div>
         </section>
 
-        <FeaturesOverviewSection onRunScenarioById={sim.runScenarioById} />
-
-        <GuidedTourSection
-          activeSpotlightId={sim.spotlight?.id ?? null}
-          onFocusSpotlight={sim.handleFocusSpotlight}
+        <TryItYourselfSection
+          scenarios={DEMO_SCENARIOS}
+          activeScenarioId={sim.activeScenario?.id ?? null}
+          isPlaying={sim.isPlaying}
+          completedSceneIds={sim.completedSceneIds}
+          onPlayScene={(sc) => sim.playSingleScene(sc, true)}
         />
 
-        <HardwareEcosystemSection />
+        <SimpleHowItWorksSection />
 
         <BetaAndDownloadSection />
+
+        <TechnicalDetailsAccordion
+          onPlaySystemSound={sim.playSystemSound}
+          systemSoundActive={sim.systemSoundActive}
+        />
       </main>
 
       <footer className="border-t border-[#2E3340]/80 bg-[#0E1014]">
-        <div className="mx-auto max-w-[1220px] px-4 sm:px-6 py-7 flex flex-wrap items-center justify-between gap-3 text-xs text-[#94A3B8]">
+        <div className="mx-auto max-w-[1140px] px-4 sm:px-6 py-6 flex flex-wrap items-center justify-between gap-3 text-xs text-[#94A3B8]">
           <p className="inline-flex items-center gap-1.5">
             <ShieldCheck className="w-4 h-4 text-[#FF9F1C]" aria-hidden="true" />
-            <span>
-              Meister · osobna pokazówka na Vercel (0 zużycia API Gemini/TTS)
-            </span>
+            <span>Meister · Głosowy asystent na budowę i do ogrodu</span>
           </p>
-          <p className="font-mono text-[11px]">
-            Paleta: 02 · Industrialny Bursztyn &amp; Czerń
-          </p>
+          <p className="text-[11px]">Pokaz z nagraniami głosowymi (bez zużycia AI na stronie)</p>
         </div>
       </footer>
     </div>

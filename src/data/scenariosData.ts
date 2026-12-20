@@ -1,381 +1,182 @@
-import { currentTimeHhMm, takeSimSnapshot } from './initialPhoneState';
+import type { DemoScenario, ScenarioInspectTarget } from '../types/showcase';
 import {
-  appendScenarioTurn,
-  DEMO_PROJECT_KOWALSKI,
-  DEMO_PROJECT_NOWAK,
-  ensureProject,
-  FIELD_ADVANCED_SCENARIOS,
-} from './scenariosAdvancedData';
-import type { DemoScenario } from '../types/showcase';
+  applyScene01,
+  applyScene02,
+  applyScene03,
+  applyScene04,
+  applyScene05,
+  applyScene06,
+  prepareScene01,
+  prepareScene02,
+  prepareScene03,
+  prepareScene04,
+  prepareScene05,
+  prepareScene06,
+} from './scenarioMutations';
 
-const CORE_FIELD_SCENARIOS: DemoScenario[] = [
+const INSPECT_01: ScenarioInspectTarget = {
+  tab: 'inbox',
+  inboxMode: 'work',
+  buildTab: 'shopping',
+  label: 'Zobacz listę zakupów w telefonie',
+};
+const INSPECT_02: ScenarioInspectTarget = {
+  tab: 'inbox',
+  inboxMode: 'work',
+  buildTab: 'scope',
+  label: 'Zobacz obmiar w telefonie',
+};
+const INSPECT_03: ScenarioInspectTarget = {
+  tab: 'inbox',
+  inboxMode: 'work',
+  buildTab: 'timer',
+  label: 'Zobacz czasy pracy w telefonie',
+};
+const INSPECT_04: ScenarioInspectTarget = {
+  tab: 'inbox',
+  inboxMode: 'today',
+  label: 'Zobacz termin i budzik w telefonie',
+};
+const INSPECT_05: ScenarioInspectTarget = {
+  tab: 'settings',
+  settingsZone: 'places',
+  label: 'Zobacz notatkę w Pamięci telefonu',
+};
+const INSPECT_06: ScenarioInspectTarget = {
+  tab: 'inbox',
+  inboxMode: 'today',
+  label: 'Zobacz plan na rano w telefonie',
+};
+
+const REPLY_01 =
+  'Dobra, szefie. Razem u Kowalskiego wisi już piętnaście worków cementu, bo piątkę pisałeś rano. Tarcze też na liście.';
+const REPLY_02 =
+  'Złapane pod Nowaka — metry, obrzeża i uwaga o wjeździe siedzą w zakresie. Wieczorem przerzucisz jednym klikiem do kosztorysu, bez szukania po mokrych kartkach.';
+const REPLY_03 =
+  'Korytowanie zamknięte — dwie godziny dwadzieścia, całkiem żwawo poszło. Od teraz biją obrzeża u Kowalskiego.';
+const REPLY_04 =
+  'Budzik na wpół do dziewiątej ustawiony, ale uważaj, szefie — nad ranem zapowiadają przymrozek minus trzy. Szykuj plandeki albo plastyfikator.';
+const REPLY_05 =
+  'Już zerkam… Brama to dwadzieścia cztery osiemdziesiąt, a fuga bazaltowa — sam kazałeś zapisać, żeby klient trzeci raz nie zmienił zdania.';
+const REPLY_06 =
+  'Kawał roboty dzisiaj — sześć i pół godziny na stoperze, korytowanie i obrzeża zamknięte. Ale cement na jutro dalej niekupiony, więc rano zaczynasz od składu, ziom. Spadaj pod prysznic.';
+
+/**
+ * 6 approved two-voice movie scenarios matching the 12 static WAV recordings in
+ * `public/audio/scenarios/01_human.wav` .. `06_meister.wav` word-for-word.
+ */
+export const DEMO_SCENARIOS: DemoScenario[] = [
   {
     id: 'scenario-01',
     number: '01',
-    shortLabel: 'Zakupy',
-    badge: 'Zakupy · Auto-sumowanie',
-    title: 'Zakupy z głowy i sumowanie ilości',
-    situation: 'Aplikacja jest pusta. Mówisz w rękawicach prosto przy wykopie.',
-    userUtterance: 'Załóż budowę Kowalski, dopisz 10 worków cementu, folię kubełkową i jeszcze 5 worków cementu.',
-    meisterReply:
-      'Założyłem budowę Kowalski. Cement scaliłem od razu na 15 worków i dorzuciłem folię kubełkową.',
-    expectsReplyAfter: false,
-    underTheHoodNote:
-      'Powtórzony materiał na tej samej Budowie scala się sam (10 + 5 = 15 worków). Zamknięty rozkaz → Fast-Return, mikrofon zostaje wyłączony.',
-    audioSlotUrl: '/audio/scenarios/scenario-01.mp3',
-    inspectTarget: {
-      tab: 'inbox',
-      inboxMode: 'work',
-      buildTab: 'shopping',
-      label: 'Zobacz w Skrzynce → Zakupy',
-    },
-    applyMutation: (prev, nowMs) => {
-      const nextProjects = ensureProject(prev.projects, DEMO_PROJECT_KOWALSKI);
-      const nextShopping = [...prev.shopping];
-      const existingCement = nextShopping.find(
-        (i) => i.projectId === 'kowalski' && i.name.toLowerCase().includes('cement')
-      );
-      if (existingCement) {
-        existingCement.quantity += 5;
-      } else {
-        nextShopping.push({
-          id: `shop-cement-${nowMs}`,
-          projectId: 'kowalski',
-          name: 'Cement portlandzki 42,5R',
-          quantity: 15,
-          unit: 'worków',
-          done: false,
-          source: 'field_agent',
-        });
-      }
-      if (!nextShopping.some((i) => i.projectId === 'kowalski' && i.name.toLowerCase().includes('folia'))) {
-        nextShopping.push({
-          id: `shop-foil-${nowMs}`,
-          projectId: 'kowalski',
-          name: 'Folia kubełkowa 2 m',
-          quantity: 1,
-          unit: 'rolka',
-          done: false,
-          source: 'field_agent',
-        });
-      }
-      return {
-        ...prev,
-        projects: nextProjects,
-        activeProjectId: 'kowalski',
-        shopping: nextShopping,
-        ...appendScenarioTurn(prev, {
-          userText:
-            'Załóż budowę Kowalski, dopisz 10 worków cementu, folię kubełkową i jeszcze 5 worków cementu.',
-          assistantText:
-            'Założyłem budowę Kowalski. Cement scaliłem od razu na 15 worków i dorzuciłem folię kubełkową.',
-          timeLabel: currentTimeHhMm(nowMs),
-          channel: 'ptt',
-          historyChannel: 'PTT kieszeń',
-          historySummary: 'Nowa budowa Kowalski · Zakupy: Cement (15 worków) i Folia kubełkowa.',
-          opBadge: 'Budowa Kowalski · Zakupy (+2)',
-          expectsReply: false,
-          note: 'Z pustej aplikacji powstała budowa Kowalski, a 10 + 5 worków cementu scaliło się samo na 15.',
-          inspect: {
-            tab: 'inbox',
-            inboxMode: 'work',
-            buildTab: 'shopping',
-            label: 'Zobacz w Skrzynce → Zakupy',
-          },
-        }),
-      };
-    },
+    icon: '🛒',
+    shortTitle: 'Zakupy w biegu',
+    hint: 'Dodaje cement i sam sumuje worki',
+    humanText:
+      'Meister, dorzuć u Kowalskiego pięć worków cementu… czekaj, weź jednak dziesięć, i dwie tarcze do betonu.',
+    meisterText: REPLY_01,
+    humanAudioUrl: '/audio/scenarios/01_human.wav',
+    meisterAudioUrl: '/audio/scenarios/01_meister.wav',
+    preReplyMood: 'writing',
+    speakingBaseMood: 'speaking',
+    endMood: 'okSmile',
+    resultSummaryPl: 'Kowalski → Cement: 15 worków (zsumowane z poranną piątką) + 2 tarcze do betonu.',
+    inspectTarget: INSPECT_01,
+    prepareBeforeHuman: prepareScene01,
+    applyAfterMeister: (prev, nowMs) => applyScene01(prev, nowMs, REPLY_01, INSPECT_01),
   },
   {
     id: 'scenario-02',
     number: '02',
-    shortLabel: 'Zakres prac',
-    badge: 'Obmiary · JSON v1.0',
-    title: 'Zakres prac pod kosztorys',
-    situation: 'Oddziela materiały do kupienia od wykonanych robót i obmiarów.',
-    userUtterance: 'Do zakresu prac u Kowalskiego wpisz korytowanie pod taras 48 m² i układanie kostki 48 m².',
-    meisterReply:
-      'Wpisałem obie pozycje do Zakresu prac u Kowalskiego. Gotowe do eksportu JSON v1.0 pod kosztorysant.',
-    expectsReplyAfter: false,
-    underTheHoodNote:
-      'Zakres prac trzyma obmiary osobno od Zakupów w kontrakcie ProjectExportContractV1 (schemaVersion: 1.0, source: field_agent).',
-    audioSlotUrl: '/audio/scenarios/scenario-02.mp3',
-    inspectTarget: {
-      tab: 'inbox',
-      inboxMode: 'work',
-      buildTab: 'scope',
-      label: 'Zobacz w Skrzynce → Zakres',
-    },
-    applyMutation: (prev, nowMs) => {
-      const nextProjects = ensureProject(prev.projects, DEMO_PROJECT_KOWALSKI);
-      const nextScope = [...prev.scope];
-      if (!nextScope.some((s) => s.id === 'scope-k-1')) {
-        nextScope.push(
-          {
-            id: 'scope-k-1',
-            projectId: 'kowalski',
-            title: 'Korytowanie i podbudowa pod taras',
-            measure: '48 m²',
-            status: 'open',
-            source: 'field_agent',
-          },
-          {
-            id: 'scope-k-2',
-            projectId: 'kowalski',
-            title: 'Układanie kostki betonowej',
-            measure: '48 m²',
-            status: 'open',
-            source: 'field_agent',
-          }
-        );
-      }
-      return {
-        ...prev,
-        projects: nextProjects,
-        activeProjectId: 'kowalski',
-        scope: nextScope,
-        ...appendScenarioTurn(prev, {
-          userText: 'Do zakresu prac u Kowalskiego wpisz korytowanie pod taras 48 m² i układanie kostki 48 m².',
-          assistantText:
-            'Wpisałem obie pozycje do Zakresu prac u Kowalskiego. Gotowe do eksportu JSON v1.0.',
-          timeLabel: currentTimeHhMm(nowMs),
-          channel: 'ptt',
-          historyChannel: 'PTT kieszeń',
-          historySummary: 'Zakres prac (Kowalski): Korytowanie 48 m² + Układanie kostki 48 m².',
-          opBadge: 'Zakres prac · JSON v1.0',
-          expectsReply: false,
-          note: 'W Skrzynce → Budowy → Zakres kliknij przycisk JSON, żeby zobaczyć gotowy eksport pod kosztorysant.',
-          inspect: {
-            tab: 'inbox',
-            inboxMode: 'work',
-            buildTab: 'scope',
-            label: 'Zobacz w Skrzynce → Zakres',
-          },
-        }),
-      };
-    },
+    icon: '📐',
+    shortTitle: 'Obmiar pod wycenę',
+    hint: 'Zapisuje metry i uwagę o wjeździe',
+    humanText:
+      'Zapisz obmiar u Nowaka: kostka czterdzieści osiem metrów, trzydzieści metrów obrzeża i ciasny wjazd pod koparkę.',
+    meisterText: REPLY_02,
+    humanAudioUrl: '/audio/scenarios/02_human.wav',
+    meisterAudioUrl: '/audio/scenarios/02_meister.wav',
+    preReplyMood: 'writing',
+    speakingBaseMood: 'speaking',
+    endMood: 'okSmile',
+    resultSummaryPl: 'Nowak → Obmiar: kostka 48 m², obrzeża 30 mb + uwaga „ciasny wjazd pod koparkę”.',
+    inspectTarget: INSPECT_02,
+    prepareBeforeHuman: prepareScene02,
+    applyAfterMeister: (prev, nowMs) => applyScene02(prev, nowMs, REPLY_02, INSPECT_02),
   },
   {
     id: 'scenario-03',
     number: '03',
-    shortLabel: 'Plan i Termin',
-    badge: 'Plan dnia + Alarm',
-    title: 'Dwie sprawy naraz i podwójny budzik',
-    situation: 'Wrzuć dwie luźne sprawy na dziś i jeden odbiór na konkretną godzinę.',
-    userUtterance: 'Zatankować busa i odebrać wiertła z serwisu, a jutro o 10:00 dostawa kostki u Kowalskiego — przypomnij 30 min wcześniej.',
-    meisterReply:
-      'Rozbiłem dwie sprawy na Plan dnia. Na jutro wpisałem dostawę kostki o 10:00 z wyprzedzeniem o 09:30.',
-    expectsReplyAfter: false,
-    underTheHoodNote:
-      'Dwie niezależne sprawy rozbijają się na osobne wiersze (zapala się tabliczka DZIŚ: 2), a Termin dostaje lokalny podwójny budzik w AlarmManager (09:30 i 10:00, 0 cronów).',
-    audioSlotUrl: '/audio/scenarios/scenario-03.mp3',
-    inspectTarget: {
-      tab: 'inbox',
-      inboxMode: 'today',
-      label: 'Zobacz w Dziś i Kalendarz',
-    },
-    applyMutation: (prev, nowMs) => ({
-      ...prev,
-      projects: ensureProject(prev.projects, DEMO_PROJECT_KOWALSKI),
-      dailyTasks: [
-        { id: `d-fuel-${nowMs}`, title: 'Zatankować busa firmowego', dayOffset: 0, done: false, tag: '#auto' },
-        { id: `d-drill-${nowMs}`, title: 'Odebrać wiertła z serwisu', dayOffset: 0, done: false },
-        ...prev.dailyTasks,
-      ],
-      reminders: [
-        {
-          id: `rem-kostka-${nowMs}`,
-          title: 'Dostawa kostki (Kowalski)',
-          dayOffset: 1,
-          timeLabel: '10:00',
-          remindBeforeMinutes: 30,
-          done: false,
-          projectId: 'kowalski',
-          tag: '#firma',
-        },
-        ...prev.reminders,
-      ],
-      unreadBanner: {
-        id: `banner-adv-${nowMs}`,
-        tier: 'advance',
-        title: 'Wyprzedzenie · 09:30 (jutro)',
-        subtitle: 'Za 30 min: Dostawa kostki (Kowalski)',
-        readoutText:
-          'Przypominam: za pół godziny, o dziesiątej, masz dostawę kostki na budowę Kowalski.',
-        soundUrl: '/audio/system/meister_advance.wav',
-      },
-      ...appendScenarioTurn(prev, {
-        userText:
-          'Zatankować busa i odebrać wiertła z serwisu, a jutro o 10:00 dostawa kostki u Kowalskiego — przypomnij 30 min wcześniej.',
-        assistantText:
-          'Rozbiłem dwie sprawy na Plan dnia. Na jutro wpisałem dostawę kostki o 10:00 z wyprzedzeniem o 09:30.',
-        timeLabel: currentTimeHhMm(nowMs),
-        channel: 'ptt',
-        historyChannel: 'PTT kieszeń',
-        historySummary: 'Plan dnia (+2 pozycje) + Termin jutro 10:00 z wyprzedzeniem 09:30.',
-        opBadge: 'Plan (+2) · Alarm 09:30/10:00',
-        expectsReply: false,
-        note: 'Pod panelem HUD zaświeciła się tabliczka DZIŚ, a u góry ekranu czeka cichy baner z przyciskiem Odsłuchaj.',
-        inspect: {
-          tab: 'inbox',
-          inboxMode: 'today',
-          label: 'Zobacz w Dziś i Kalendarz',
-        },
-      }),
-    }),
+    icon: '⏱️',
+    shortTitle: 'Stoper i tempo',
+    hint: 'Zamyka etap i przełącza stoper',
+    humanText: 'Kończymy korytowanie, przełącz czas na ustawianie obrzeży.',
+    meisterText: REPLY_03,
+    humanAudioUrl: '/audio/scenarios/03_human.wav',
+    meisterAudioUrl: '/audio/scenarios/03_meister.wav',
+    preReplyMood: 'thinking',
+    speakingBaseMood: 'speaking',
+    endMood: 'okSmile',
+    resultSummaryPl: 'Korytowanie zapisane (2h 20m) → na dole telefonu ruszył stoper „Ustawianie obrzeży”.',
+    inspectTarget: INSPECT_03,
+    prepareBeforeHuman: prepareScene03,
+    applyAfterMeister: (prev, nowMs) => applyScene03(prev, nowMs, REPLY_03, INSPECT_03),
   },
   {
     id: 'scenario-04',
     number: '04',
-    shortLabel: 'Stoper',
-    badge: 'Auto-nasłuch · Stoper',
-    title: 'Stoper bez wybranej budowy (dopytanie)',
-    situation: 'Nie masz wybranej Budowy, ale chcesz policzyć czas układania obrzeży.',
-    userUtterance: 'Odpal czas na układanie obrzeży.',
-    meisterReply: 'Na której budowie odpalić czas pracy: Kowalski czy Nowak?',
-    followUpUser: 'U Kowalskiego.',
-    followUpReply: 'Leci czas: układanie obrzeży u Kowalskiego.',
-    expectsReplyAfter: true,
-    underTheHoodNote:
-      'Stoper Pracy w terenie nie wrzuca godzin po cichu do Brudnopisu. Meister dopytuje i sam otwiera mikrofon po „ti-dit!”, a po odpowiedzi wysuwa stalową szufladę stopera.',
-    audioSlotUrl: '/audio/scenarios/scenario-04.mp3',
-    inspectTarget: {
-      tab: 'assistant',
-      label: 'Zobacz zegar stopera na scenie',
-    },
-    applyMutation: (prev, nowMs) => {
-      const timeLabel = currentTimeHhMm(nowMs);
-      const snapshotBefore = takeSimSnapshot(prev);
-      const stamp = `${nowMs}-s4`;
-      const nextProjects = ensureProject(
-        ensureProject(prev.projects, DEMO_PROJECT_KOWALSKI),
-        DEMO_PROJECT_NOWAK
-      );
-      return {
-        ...prev,
-        projects: nextProjects,
-        activeProjectId: 'kowalski',
-        dayMode: 'work',
-        activeSession: {
-          id: `sess-${nowMs}`,
-          projectId: 'kowalski',
-          taskTitle: 'Układanie obrzeży',
-          kind: 'field_work',
-          startedAtMs: nowMs,
-          running: true,
-          paused: false,
-        },
-        messages: [
-          ...prev.messages,
-          { id: `u1-${stamp}`, sender: 'user', text: 'Odpal czas na układanie obrzeży.', timeLabel, channel: 'ptt' },
-          {
-            id: `a1-${stamp}`,
-            sender: 'assistant',
-            text: 'Na której budowie odpalić czas pracy: Kowalski czy Nowak?',
-            timeLabel,
-            channel: 'ptt',
-            expectsReply: true,
-            opBadge: 'Auto-nasłuch ON (ti-dit!)',
-          },
-          { id: `u2-${stamp}`, sender: 'user', text: 'U Kowalskiego.', timeLabel, channel: 'ptt' },
-          {
-            id: `a2-${stamp}`,
-            sender: 'assistant',
-            text: 'Leci czas: układanie obrzeży u Kowalskiego.',
-            timeLabel,
-            channel: 'ptt',
-            expectsReply: false,
-            opBadge: 'Stoper START · Kowalski',
-          },
-        ],
-        history: [
-          {
-            id: `h-${stamp}`,
-            timestampLabel: timeLabel,
-            channel: 'PTT kieszeń',
-            summary: 'Uruchomiono stoper Praca w terenie: Układanie obrzeży (Kowalski).',
-            reverted: false,
-            snapshotBefore,
-          },
-          ...prev.history,
-        ],
-        inboxBadge: prev.inboxBadge + 1,
-        lastScenarioNote:
-          'Włączył się Auto-nasłuch po pytaniu, a po odpowiedzi wysunął się stalowy zegar stopera u dołu warsztatu.',
-        lastScenarioInspect: {
-          tab: 'inbox',
-          inboxMode: 'work',
-          buildTab: 'timer',
-          label: 'Sprawdź sesję w Stoperze',
-        },
-      };
-    },
+    icon: '🌦️',
+    shortTitle: 'Pogoda i termin',
+    hint: 'Ustawia budzik i ostrzega o mrozie',
+    humanText:
+      'Jutro na dziewiątą zamawiam gruszkę z betonem do Kowalskiego. Przypomnij pół godziny wcześniej.',
+    meisterText: REPLY_04,
+    humanAudioUrl: '/audio/scenarios/04_human.wav',
+    meisterAudioUrl: '/audio/scenarios/04_meister.wav',
+    preReplyMood: 'serious',
+    speakingBaseMood: 'serious',
+    endMood: 'serious',
+    resultSummaryPl: 'Termin jutro 09:00 (budzik 08:30) + ostrzeżenie: przymrozek −3°C nad ranem.',
+    inspectTarget: INSPECT_04,
+    prepareBeforeHuman: prepareScene04,
+    applyAfterMeister: (prev, nowMs) => applyScene04(prev, nowMs, REPLY_04, INSPECT_04),
   },
   {
     id: 'scenario-05',
     number: '05',
-    shortLabel: 'Procedura SOP',
-    badge: 'SOP · Checklista kroków',
-    title: 'Dyktowanie i uruchamianie procedury SOP',
-    situation: 'Uczysz ekipę powtarzalnego etapu — np. zagęszczania podbudowy krok po kroku.',
-    userUtterance:
-      'Zapisz procedurę SOP zagęszczania podbudowy: 1) sprawdź wilgotność kruszywa, 2) zagęszczaj warstwami po 15 cm, 3) sprawdź spadek 2% łatą.',
-    meisterReply:
-      'Złożyłem procedurę SOP „Zagęszczanie podbudowy” (3 kroki). Na Biurku trzymam tylko jej tytuł — pełną checklistę wywołasz na żądanie.',
-    expectsReplyAfter: false,
-    underTheHoodNote:
-      'Zasada „Biurko vs Regał”: na co dzień AI widzi tylko tytuły SOP (tanie i szybkie rozmowy). Gdy wywołasz procedurę, zapala się bursztynowa tabliczka SOP pod panelem HUD i możesz odhaczać kroki.',
-    audioSlotUrl: '/audio/scenarios/scenario-05.mp3',
-    inspectTarget: {
-      tab: 'inbox',
-      inboxMode: 'work',
-      buildTab: 'sop',
-      label: 'Zobacz checklistę w Budowy → SOP',
-    },
-    applyMutation: (prev, nowMs) => {
-      const hasSop = prev.sops.some((s) => s.id === 'sop-demo-1');
-      const nextSops = hasSop
-        ? prev.sops
-        : [
-            {
-              id: 'sop-demo-1',
-              title: 'Zagęszczanie podbudowy',
-              steps: [
-                { id: 'sp-1', text: 'Sprawdź wilgotność kruszywa 0–31,5 mm.', done: false },
-                { id: 'sp-2', text: 'Zagęszczaj warstwami po max 12–15 cm (≥120 kg).', done: false },
-                { id: 'sp-3', text: 'Zweryfikuj spadek 2% od ściany łatą 2 m.', done: false },
-              ],
-            },
-            ...prev.sops,
-          ];
-      return {
-        ...prev,
-        sops: nextSops,
-        ...appendScenarioTurn(prev, {
-          userText:
-            'Zapisz procedurę SOP zagęszczania podbudowy: 1) sprawdź wilgotność kruszywa, 2) zagęszczaj warstwami po 15 cm, 3) sprawdź spadek 2% łatą.',
-          assistantText:
-            'Złożyłem checklistę SOP „Zagęszczanie podbudowy” (3 kroki). Zapaliłem tabliczkę SOP pod panelem — kliknij ją, żeby odhaczać kroki.',
-          timeLabel: currentTimeHhMm(nowMs),
-          channel: 'ptt',
-          historyChannel: 'PTT kieszeń',
-          historySummary: 'Utworzono procedurę SOP: Zagęszczanie podbudowy (3 kroki).',
-          opBadge: 'SOP (0/3) · Regał',
-          expectsReply: false,
-          note: 'Sprawdź nową bursztynową tabliczkę SOP bezpośrednio pod lewym panelem HUD lub otwórz Budowy → SOP.',
-          inspect: {
-            tab: 'inbox',
-            inboxMode: 'work',
-            buildTab: 'sop',
-            label: 'Zobacz checklistę w Budowy → SOP',
-          },
-        }),
-      };
-    },
+    icon: '🧠',
+    shortTitle: 'Pamięć budowy',
+    hint: 'Wyciąga kod bramy i kolor fugi',
+    humanText: 'Ej, jaki był kod do bramy u Nowaka i jaką tam fugę w końcu ustaliliśmy?',
+    meisterText: REPLY_05,
+    humanAudioUrl: '/audio/scenarios/05_human.wav',
+    meisterAudioUrl: '/audio/scenarios/05_meister.wav',
+    preReplyMood: 'reading',
+    speakingBaseMood: 'reading',
+    speakingMidMood: 'speaking',
+    endMood: 'okSmile',
+    resultSummaryPl: 'Znalezione w Pamięci budowy Nowak: brama 2480 · fuga bazaltowa.',
+    inspectTarget: INSPECT_05,
+    prepareBeforeHuman: prepareScene05,
+    applyAfterMeister: (prev, nowMs) => applyScene05(prev, nowMs, REPLY_05, INSPECT_05),
   },
-];
-
-export const DEMO_SCENARIOS: DemoScenario[] = [
-  ...CORE_FIELD_SCENARIOS,
-  ...FIELD_ADVANCED_SCENARIOS,
+  {
+    id: 'scenario-06',
+    number: '06',
+    icon: '🚐',
+    shortTitle: 'Raport po robocie',
+    hint: 'Podsumowuje dzień i przypomina na rano',
+    humanText: 'Dobra, zwijamy sprzęt do chaty. Podsumuj, co dziś zrobione i co wisi na rano.',
+    meisterText: REPLY_06,
+    humanAudioUrl: '/audio/scenarios/06_human.wav',
+    meisterAudioUrl: '/audio/scenarios/06_meister.wav',
+    preReplyMood: 'reading',
+    speakingBaseMood: 'reading',
+    speakingMidMood: 'speaking',
+    endMood: 'idle',
+    resultSummaryPl: 'Fajrant: 6h 30m zamknięte + zadanie na jutro rano „Kupić cement na składzie”.',
+    inspectTarget: INSPECT_06,
+    prepareBeforeHuman: prepareScene06,
+    applyAfterMeister: (prev, nowMs) => applyScene06(prev, nowMs, REPLY_06, INSPECT_06),
+  },
 ];
