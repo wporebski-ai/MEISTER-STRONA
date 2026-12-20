@@ -9,6 +9,7 @@
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const MAX_BODY_BYTES = 2_000;
+const MAX_NOTE_CHARS = 240;
 const UPSTREAM_TIMEOUT_MS = 8_000;
 
 function json(status: number, body: Record<string, unknown>): Response {
@@ -37,9 +38,14 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   let email = '';
+  let note = '';
   try {
-    const parsed = JSON.parse(raw) as { email?: unknown };
+    const parsed = JSON.parse(raw) as { email?: unknown; note?: unknown };
     email = typeof parsed.email === 'string' ? parsed.email.trim().toLowerCase() : '';
+    note =
+      typeof parsed.note === 'string'
+        ? parsed.note.replace(/\s+/g, ' ').trim().slice(0, MAX_NOTE_CHARS)
+        : '';
   } catch {
     return json(400, { ok: false, error: 'Nieprawidłowe zgłoszenie.' });
   }
@@ -55,7 +61,11 @@ export async function POST(request: Request): Promise<Response> {
     const upstream = await fetch(`${baseUrl}/api/public/beta-waitlist`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, source: 'meister_strona_vercel' }),
+      body: JSON.stringify({
+        email,
+        ...(note ? { note } : {}),
+        source: 'meister_strona_vercel',
+      }),
       signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
     });
     const data = (await upstream.json().catch(() => ({}))) as {

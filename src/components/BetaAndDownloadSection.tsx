@@ -9,14 +9,24 @@ import {
 } from 'lucide-react';
 import type { ApkReleaseInfo } from '../types/showcase';
 import {
+  buildWaitlistNote,
   fetchLatestApkRelease,
   formatReleaseDatePl,
   submitBetaWaitlistRequest,
 } from '../utils/releaseAndWaitlistApi';
 
+type UsageType = 'firma' | 'prywatnie';
+
+const USAGE_OPTIONS: Array<{ id: UsageType; label: string }> = [
+  { id: 'firma', label: '🏗️ Do firmy' },
+  { id: 'prywatnie', label: '🏡 Prywatnie' },
+];
+
 export function BetaAndDownloadSection() {
   const [release, setRelease] = useState<ApkReleaseInfo | null>(null);
   const [email, setEmail] = useState('');
+  const [usage, setUsage] = useState<UsageType | null>(null);
+  const [description, setDescription] = useState('');
   const [busy, setBusy] = useState(false);
   const [emailInvalid, setEmailInvalid] = useState(false);
   const [result, setResult] = useState<{
@@ -74,11 +84,16 @@ export function BetaAndDownloadSection() {
 
     setBusy(true);
     setResult(null);
-    const res = await submitBetaWaitlistRequest({ email });
+    const res = await submitBetaWaitlistRequest({
+      email,
+      note: buildWaitlistNote(usage, description),
+    });
     setResult(res);
     setBusy(false);
     if (res.ok) {
       setEmail('');
+      setUsage(null);
+      setDescription('');
       setEmailInvalid(false);
       if (emailRef.current) {
         emailRef.current.setAttribute('aria-invalid', 'false');
@@ -143,6 +158,46 @@ export function BetaAndDownloadSection() {
                 <span>Wpisz poprawny adres e-mail w formacie jan.kowalski@gmail.com.</span>
               </div>
             </div>
+
+            <fieldset className="space-y-2">
+              <legend className="block text-sm font-bold text-[#F8FAFC]">
+                Do czego chcesz używać Meistra?{' '}
+                <span className="font-normal text-[#94A3B8]">(opcjonalnie)</span>
+              </legend>
+              <div className="grid grid-cols-2 gap-2">
+                {USAGE_OPTIONS.map((opt) => {
+                  const selected = usage === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => setUsage(selected ? null : opt.id)}
+                      className={`min-h-[44px] rounded-2xl border text-sm font-bold cursor-pointer transition-colors ${
+                        selected
+                          ? 'bg-[#FF9F1C]/18 border-[#FF9F1C] text-[#FDE68A]'
+                          : 'bg-[#13151A] border-[#2E3340] text-[#F8FAFC] hover:border-[#FF9F1C]/55'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+              <label htmlFor="beta-description" className="visually-hidden">
+                Czym się zajmujesz
+              </label>
+              <textarea
+                id="beta-description"
+                name="description"
+                rows={2}
+                maxLength={200}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="Czym się zajmujesz? Np. kostka i ogrody, 3 osoby w ekipie / remont domu po godzinach"
+                className="beta-input w-full rounded-2xl px-4 py-3 text-sm resize-none"
+              />
+            </fieldset>
 
             {result && (
               <div
@@ -222,20 +277,31 @@ export function BetaAndDownloadSection() {
           </div>
 
           <div className="space-y-2">
-            <a
-              href={
-                release?.downloadUrl ??
-                'https://github.com/wporebski-ai/MEISTER-STRONA/releases/latest/download/meister.apk'
-              }
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-full min-h-[52px] px-5 rounded-2xl bg-[#252932] border border-[#FF9F1C]/65 hover:bg-[#FF9F1C]/15 text-[#FDE68A] text-sm sm:text-base font-extrabold inline-flex items-center justify-center gap-2 transition-colors"
-            >
-              <Download className="w-4 h-4 shrink-0 text-[#FF9F1C]" aria-hidden="true" />
-              <span>Pobierz meister.apk</span>
-            </a>
+            {release?.available ? (
+              <a
+                href={release.downloadUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full min-h-[52px] px-5 rounded-2xl bg-[#252932] border border-[#FF9F1C]/65 hover:bg-[#FF9F1C]/15 text-[#FDE68A] text-sm sm:text-base font-extrabold inline-flex items-center justify-center gap-2 transition-colors"
+              >
+                <Download className="w-4 h-4 shrink-0 text-[#FF9F1C]" aria-hidden="true" />
+                <span>Pobierz meister.apk</span>
+              </a>
+            ) : (
+              <div
+                role="status"
+                className="w-full min-h-[52px] px-5 py-3 rounded-2xl bg-[#13151A] border border-dashed border-[#2E3340] text-[#94A3B8] text-sm font-semibold flex items-center justify-center gap-2 text-center"
+              >
+                <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>
+                  {release === null
+                    ? 'Sprawdzam najnowszą wersję...'
+                    : 'Plik pojawi się tu wkrótce — najpierw zapisz się do testów obok.'}
+                </span>
+              </div>
+            )}
 
-            {release?.releasePageUrl && (
+            {release?.available && release.releasePageUrl && (
               <div className="flex justify-end px-1">
                 <a
                   href={release.releasePageUrl}

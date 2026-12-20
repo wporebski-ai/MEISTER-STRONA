@@ -29,12 +29,19 @@ test('waitlist proxy rejects invalid email and forwards only email to Cloud Run'
   }) as typeof fetch;
   try {
     const ok = await POST(
-      req(JSON.stringify({ email: ' Jan.Kowalski@Gmail.com ', extra: 'x' }))
+      req(
+        JSON.stringify({
+          email: ' Jan.Kowalski@Gmail.com ',
+          note: '  Do firmy ·   kostka   brukowa ',
+          extra: 'x',
+        })
+      )
     );
     assert.equal(ok.status, 200);
     assert.equal(calledUrl, 'https://meister-test.run.app/api/public/beta-waitlist');
     assert.deepEqual(JSON.parse(sentBody), {
       email: 'jan.kowalski@gmail.com',
+      note: 'Do firmy · kostka brukowa',
       source: 'meister_strona_vercel',
     });
     const data = (await ok.json()) as { ok: boolean; status: string };

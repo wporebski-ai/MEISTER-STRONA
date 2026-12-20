@@ -133,8 +133,16 @@ export interface WaitlistSubmitResult {
   message: string;
 }
 
+/** Joins the chosen usage type and free-text description into one backend `note` (max 240). */
+export function buildWaitlistNote(usage: 'firma' | 'prywatnie' | null, description: string): string {
+  const label = usage === 'firma' ? 'Do firmy' : usage === 'prywatnie' ? 'Prywatnie' : '';
+  const text = description.replace(/\s+/g, ' ').trim();
+  return [label, text].filter(Boolean).join(' · ').slice(0, 240);
+}
+
 export async function submitBetaWaitlistRequest(input: {
   email: string;
+  note?: string;
 }): Promise<WaitlistSubmitResult> {
   const email = input.email.trim().toLowerCase();
   if (!isValidWaitlistEmail(email)) {
@@ -149,7 +157,7 @@ export async function submitBetaWaitlistRequest(input: {
     const res = await fetch(WAITLIST_PROXY_PATH, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email }),
+      body: JSON.stringify({ email, note: input.note?.trim() || undefined }),
     });
     const data = (await res.json().catch(() => ({}))) as {
       ok?: boolean;
