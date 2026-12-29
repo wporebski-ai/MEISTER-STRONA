@@ -1,8 +1,11 @@
-import type { ApkReleaseInfo } from '../types/showcase';
+import type { ApkReleaseInfo, EcosystemReleasesInfo } from '../types/showcase';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 export const DEFAULT_GITHUB_RELEASE_REPO = 'wporebski-ai/MEISTER-STRONA';
+export const SAME_ORIGIN_MEISTER_APK_PATH = '/pobierz/meister.apk';
+export const SAME_ORIGIN_DZIALKA_APK_PATH = '/pobierz/dzialka-3d.apk';
+export const SZKLANY_SILNIK_WEB_URL = 'https://wplogik.vercel.app';
 
 export function getEnvReleaseRepo(): string {
   const envRepo = import.meta.env?.VITE_GITHUB_RELEASE_REPO?.trim();
@@ -40,91 +43,128 @@ export function formatReleaseDatePl(iso: string | null): string | null {
   }
 }
 
-interface GitHubReleaseAsset {
+export interface GitHubReleaseAsset {
   name?: string;
   browser_download_url?: string;
   size?: number;
+  updated_at?: string;
+  created_at?: string;
 }
 
-interface GitHubReleasePayload {
+export interface GitHubReleasePayload {
   tag_name?: string;
   published_at?: string;
   html_url?: string;
   assets?: GitHubReleaseAsset[];
 }
 
-export async function fetchLatestApkRelease(): Promise<ApkReleaseInfo> {
+function formatAssetSizeMb(size: number | undefined): string | null {
+  return typeof size === 'number' && size > 0 ? (size / (1024 * 1024)).toFixed(1) : null;
+}
+
+function buildMissingApkInfo(downloadUrl: string, releasePageUrl: string, repo: string): ApkReleaseInfo {
+  return {
+    available: false,
+    downloadUrl,
+    releasePageUrl,
+    versionTag: null,
+    publishedAtIso: null,
+    sizeMb: null,
+    repo,
+  };
+}
+
+export function parseEcosystemReleasePayload(
+  data: GitHubReleasePayload,
+  repo: string,
+  meisterOverrideUrl = ''
+): EcosystemReleasesInfo {
+  const releasePageUrl = data.html_url || `https://github.com/${repo}/releases/latest`;
+  const cleanOverride = meisterOverrideUrl.trim();
+  const hasOverride = /^https:\/\/[^\s]+$/i.test(cleanOverride);
+  const assets = data.assets ?? [];
+
+  const meisterAsset = assets.find((a) => (a.name ?? '').toLowerCase() === 'meister.apk');
+  const dzialkaAsset = assets.find((a) => (a.name ?? '').toLowerCase() === 'dzialka-3d.apk');
+
+  const meister: ApkReleaseInfo = hasOverride
+    ? {
+        available: true,
+        downloadUrl: cleanOverride,
+        releasePageUrl,
+        versionTag: data.tag_name ?? 'latest',
+        publishedAtIso: meisterAsset?.updated_at ?? meisterAsset?.created_at ?? data.published_at ?? null,
+        sizeMb: formatAssetSizeMb(meisterAsset?.size),
+        repo,
+      }
+    : meisterAsset?.browser_download_url
+      ? {
+          available: true,
+          downloadUrl: SAME_ORIGIN_MEISTER_APK_PATH,
+          releasePageUrl,
+          versionTag: data.tag_name ?? 'v-latest',
+          publishedAtIso: meisterAsset.updated_at ?? meisterAsset.created_at ?? data.published_at ?? null,
+          sizeMb: formatAssetSizeMb(meisterAsset.size),
+          repo,
+        }
+      : buildMissingApkInfo(SAME_ORIGIN_MEISTER_APK_PATH, releasePageUrl, repo);
+
+  const dzialka: ApkReleaseInfo = dzialkaAsset?.browser_download_url
+    ? {
+        available: true,
+        downloadUrl: SAME_ORIGIN_DZIALKA_APK_PATH,
+        releasePageUrl,
+        versionTag: data.tag_name ?? 'v-latest',
+        publishedAtIso: dzialkaAsset.updated_at ?? dzialkaAsset.created_at ?? data.published_at ?? null,
+        sizeMb: formatAssetSizeMb(dzialkaAsset.size),
+        repo,
+      }
+    : buildMissingApkInfo(SAME_ORIGIN_DZIALKA_APK_PATH, releasePageUrl, repo);
+
+  return {
+    meister,
+    dzialka,
+    silnikUrl: SZKLANY_SILNIK_WEB_URL,
+  };
+}
+
+export async function fetchLatestEcosystemReleases(): Promise<EcosystemReleasesInfo> {
   const repo = getEnvReleaseRepo();
   const overrideUrl = (import.meta.env?.VITE_APK_DOWNLOAD_URL ?? '').trim();
-  const fallbackDownloadUrl = buildPermanentApkUrl(repo, overrideUrl);
   const releasePageUrl = `https://github.com/${repo}/releases/latest`;
-
-  if (overrideUrl && /^https:\/\/[^\s]+$/i.test(overrideUrl)) {
-    return {
-      available: true,
-      downloadUrl: overrideUrl,
-      releasePageUrl,
-      versionTag: 'latest',
-      publishedAtIso: null,
-      sizeMb: null,
-      repo,
-    };
-  }
 
   try {
     const res = await fetch(`https://api.github.com/repos/${repo}/releases/latest`, {
       headers: { Accept: 'application/vnd.github+json' },
     });
     if (!res.ok) {
-      return {
-        available: false,
-        downloadUrl: fallbackDownloadUrl,
-        releasePageUrl,
-        versionTag: null,
-        publishedAtIso: null,
-        sizeMb: null,
-        repo,
-      };
+      return parseEcosystemReleasePayload({}, repo, overrideUrl);
     }
     const data = (await res.json()) as GitHubReleasePayload;
-    const apkAsset = (data.assets ?? []).find((a) =>
-      (a.name ?? '').toLowerCase().endsWith('.apk')
-    );
-    if (!apkAsset?.browser_download_url) {
-      return {
-        available: false,
-        downloadUrl: fallbackDownloadUrl,
-        releasePageUrl: data.html_url || releasePageUrl,
-        versionTag: data.tag_name ?? null,
-        publishedAtIso: data.published_at ?? null,
-        sizeMb: null,
-        repo,
-      };
-    }
-    const sizeMb =
-      typeof apkAsset.size === 'number' && apkAsset.size > 0
-        ? (apkAsset.size / (1024 * 1024)).toFixed(1)
-        : null;
-    return {
-      available: true,
-      downloadUrl: apkAsset.browser_download_url,
-      releasePageUrl: data.html_url || releasePageUrl,
-      versionTag: data.tag_name ?? 'v-latest',
-      publishedAtIso: data.published_at ?? null,
-      sizeMb,
-      repo,
-    };
+    return parseEcosystemReleasePayload(data, repo, overrideUrl);
   } catch {
     return {
-      available: false,
-      downloadUrl: fallbackDownloadUrl,
-      releasePageUrl,
-      versionTag: null,
-      publishedAtIso: null,
-      sizeMb: null,
-      repo,
+      meister:
+        overrideUrl && /^https:\/\/[^\s]+$/i.test(overrideUrl)
+          ? {
+              available: true,
+              downloadUrl: overrideUrl,
+              releasePageUrl,
+              versionTag: 'latest',
+              publishedAtIso: null,
+              sizeMb: null,
+              repo,
+            }
+          : buildMissingApkInfo(SAME_ORIGIN_MEISTER_APK_PATH, releasePageUrl, repo),
+      dzialka: buildMissingApkInfo(SAME_ORIGIN_DZIALKA_APK_PATH, releasePageUrl, repo),
+      silnikUrl: SZKLANY_SILNIK_WEB_URL,
     };
   }
+}
+
+export async function fetchLatestApkRelease(): Promise<ApkReleaseInfo> {
+  const eco = await fetchLatestEcosystemReleases();
+  return eco.meister;
 }
 
 export interface WaitlistSubmitResult {

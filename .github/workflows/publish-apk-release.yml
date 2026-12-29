@@ -1,0 +1,49 @@
+name: Publish Signed APKs to v-latest Release
+
+on:
+  push:
+    branches:
+      - apk-staging
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish-apks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout staging branch
+        uses: actions/checkout@v4
+        with:
+          ref: apk-staging
+
+      - name: Upload APKs to v-latest release and delete staging branch
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          if ! gh release view v-latest >/dev/null 2>&1; then
+            gh release create v-latest \
+              --title "Aplikacje Android — Meister i 3D działka" \
+              --notes "Aktualne podpisane aplikacje Android (działają wyłącznie dla zatwierdzonych kont Google)."
+          fi
+          gh release delete-asset v-latest apk-meta.json --yes >/dev/null 2>&1 || true
+          UPLOADED=0
+          if [ -s meister.apk ]; then
+            gh release upload v-latest meister.apk --clobber
+            UPLOADED=$((UPLOADED + 1))
+          fi
+          if [ -s dzialka-3d.apk ]; then
+            gh release upload v-latest dzialka-3d.apk --clobber
+            UPLOADED=$((UPLOADED + 1))
+          fi
+          if [ "$UPLOADED" -eq 0 ]; then
+            echo "ERROR: No APK files found on apk-staging!" >&2
+            exit 1
+          fi
+          gh release edit v-latest \
+            --title "Aplikacje Android — Meister i 3D działka" \
+            --notes "Aktualne podpisane aplikacje Android (działają wyłącznie dla zatwierdzonych kont Google)."
+          git push origin --delete apk-staging || true

@@ -140,6 +140,45 @@ test('waitlist email, note builder and permanent APK URL builder', () => {
   );
 });
 
+test('parseEcosystemReleasePayload uses asset updated_at and clean /pobierz/*.apk URLs', async () => {
+  const {
+    SAME_ORIGIN_DZIALKA_APK_PATH,
+    SAME_ORIGIN_MEISTER_APK_PATH,
+    SZKLANY_SILNIK_WEB_URL,
+    parseEcosystemReleasePayload,
+  } = await import('./releaseAndWaitlistApi.ts');
+  const parsed = parseEcosystemReleasePayload(
+    {
+      tag_name: 'v-latest',
+      published_at: '2026-12-20T18:20:20Z',
+      assets: [
+        {
+          name: 'meister.apk',
+          browser_download_url: 'https://github.com/wporebski-ai/MEISTER-STRONA/releases/download/v-latest/meister.apk',
+          size: 18 * 1024 * 1024,
+          updated_at: '2026-12-29T20:30:00Z',
+        },
+        {
+          name: 'dzialka-3d.apk',
+          browser_download_url: 'https://github.com/wporebski-ai/MEISTER-STRONA/releases/download/v-latest/dzialka-3d.apk',
+          size: 9.3 * 1024 * 1024,
+          updated_at: '2026-12-29T20:31:00Z',
+        },
+      ],
+    },
+    'wporebski-ai/MEISTER-STRONA'
+  );
+  assert.equal(parsed.meister.available, true);
+  assert.equal(parsed.meister.downloadUrl, SAME_ORIGIN_MEISTER_APK_PATH);
+  assert.equal(parsed.meister.publishedAtIso, '2026-12-29T20:30:00Z');
+  assert.equal(parsed.meister.sizeMb, '18.0');
+  assert.equal(parsed.dzialka.available, true);
+  assert.equal(parsed.dzialka.downloadUrl, SAME_ORIGIN_DZIALKA_APK_PATH);
+  assert.equal(parsed.dzialka.publishedAtIso, '2026-12-29T20:31:00Z');
+  assert.equal(parsed.dzialka.sizeMb, '9.3');
+  assert.equal(parsed.silnikUrl, SZKLANY_SILNIK_WEB_URL);
+});
+
 test('all 3 optimized hardware trigger illustrations exist and stay lightweight (< 100 KB)', () => {
   const triggersDir = resolve(process.cwd(), 'public', 'assets', 'triggers');
   for (const file of [
