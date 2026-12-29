@@ -236,3 +236,9 @@ export interface ApkReleaseInfo {
   sizeMb: string | null;
   repo: string;
 }
+
+export interface EcosystemReleasesInfo {
+  meister: ApkReleaseInfo;
+  dzialka: ApkReleaseInfo;
+  silnikUrl: string;
+}

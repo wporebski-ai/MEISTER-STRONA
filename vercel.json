@@ -1,6 +1,23 @@
 {
+  "git": {
+    "deploymentEnabled": {
+      "apk-staging": false
+    }
+  },
+  "redirects": [
+    {
+      "source": "/pobierz/meister.apk",
+      "destination": "https://github.com/wporebski-ai/MEISTER-STRONA/releases/latest/download/meister.apk",
+      "permanent": false
+    },
+    {
+      "source": "/pobierz/dzialka-3d.apk",
+      "destination": "https://github.com/wporebski-ai/MEISTER-STRONA/releases/latest/download/dzialka-3d.apk",
+      "permanent": false
+    }
+  ],
   "rewrites": [
-    { "source": "/((?!api/).*)", "destination": "/index.html" }
+    { "source": "/((?!api/|pobierz/).*)", "destination": "/index.html" }
   ],
   "headers": [
     {
