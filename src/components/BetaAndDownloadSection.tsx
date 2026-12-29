@@ -86,14 +86,16 @@ export function BetaAndDownloadSection() {
                   <CheckCircle2 className="w-3.5 h-3.5 text-[#FF9F1C]" aria-hidden="true" />
                   <span>Najnowsza wersja Meister.apk gotowa</span>
                 </p>
-                <p className="text-[#94A3B8] font-mono text-[11px]">
-                  {[
-                    meisterDatePl ? `Aktualizacja: ${meisterDatePl}` : null,
-                    meister.sizeMb ? `${meister.sizeMb} MB` : null,
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')}
-                </p>
+                {(meisterDatePl || meister.sizeMb) && (
+                  <p className="text-[#94A3B8] font-mono text-[11px]">
+                    {[
+                      meisterDatePl ? `Wersja: ${meisterDatePl}` : null,
+                      meister.sizeMb ? `${meister.sizeMb} MB` : null,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </p>
+                )}
               </div>
             )}
 
@@ -144,36 +146,56 @@ export function BetaAndDownloadSection() {
           </div>
 
           <div className="space-y-4">
-            {meister?.available ? (
-              <a
-                href={meister.downloadUrl}
-                download="Meister.apk"
-                onClick={handleDownloadClick}
-                aria-disabled={!accessAcknowledged}
-                className={`w-full min-h-[52px] px-5 rounded-2xl border text-sm sm:text-base font-extrabold inline-flex items-center justify-center gap-2 transition-colors ${
-                  accessAcknowledged
-                    ? 'bg-[#252932] border-[#FF9F1C]/65 hover:bg-[#FF9F1C]/15 text-[#FDE68A]'
-                    : 'bg-[#13151A] border-[#2E3340] text-[#94A3B8] cursor-not-allowed'
-                }`}
-              >
-                <Download className="w-4 h-4 shrink-0 text-[#FF9F1C]" aria-hidden="true" />
-                <span>
-                  {accessAcknowledged ? 'Pobierz Meister.apk' : 'Zaznacz najpierw „Rozumiem” wyżej'}
-                </span>
-              </a>
-            ) : (
-              <div
-                role="status"
-                className="w-full min-h-[52px] px-5 py-3 rounded-2xl bg-[#13151A] border border-dashed border-[#2E3340] text-[#94A3B8] text-sm font-semibold flex items-center justify-center gap-2 text-center"
-              >
-                <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
-                <span>
+            <div className="rounded-2xl bg-[#13151A]/90 border border-[#FF9F1C]/35 p-3.5 space-y-2.5">
+              <div className="min-w-0">
+                <p className="text-xs font-extrabold text-[#F8FAFC] flex items-center gap-1.5">
+                  <Smartphone className="w-3.5 h-3.5 text-[#FF9F1C] shrink-0" aria-hidden="true" />
+                  <span>Meister (Android .apk)</span>
+                </p>
+                <p className="text-[11px] font-mono text-[#FDE68A]/90 mt-0.5">
                   {releases === null
-                    ? 'Sprawdzam najnowszą wersję...'
-                    : 'Plik pojawi się tu wkrótce — najpierw zapisz się do testów obok.'}
-                </span>
+                    ? 'Sprawdzam datę wydania…'
+                    : meisterDatePl || meister?.sizeMb
+                      ? [
+                          meisterDatePl ? `Wersja: ${meisterDatePl}` : null,
+                          meister?.sizeMb ? `${meister.sizeMb} MB` : null,
+                        ]
+                          .filter(Boolean)
+                          .join(' · ')
+                      : 'Najnowsze wydanie gotowe do pobrania'}
+                </p>
               </div>
-            )}
+              {meister?.available ? (
+                <a
+                  href={meister.downloadUrl}
+                  download="Meister.apk"
+                  onClick={handleDownloadClick}
+                  aria-disabled={!accessAcknowledged}
+                  className={`w-full min-h-[52px] px-5 rounded-2xl border text-sm sm:text-base font-extrabold inline-flex items-center justify-center gap-2 transition-colors ${
+                    accessAcknowledged
+                      ? 'bg-[#252932] border-[#FF9F1C]/65 hover:bg-[#FF9F1C]/15 text-[#FDE68A]'
+                      : 'bg-[#13151A] border-[#2E3340] text-[#94A3B8] cursor-not-allowed'
+                  }`}
+                >
+                  <Download className="w-4 h-4 shrink-0 text-[#FF9F1C]" aria-hidden="true" />
+                  <span>
+                    {accessAcknowledged ? 'Pobierz Meister.apk' : 'Zaznacz najpierw „Rozumiem” wyżej'}
+                  </span>
+                </a>
+              ) : (
+                <div
+                  role="status"
+                  className="w-full min-h-[52px] px-5 py-3 rounded-2xl bg-[#13151A] border border-dashed border-[#2E3340] text-[#94A3B8] text-sm font-semibold flex items-center justify-center gap-2 text-center"
+                >
+                  <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>
+                    {releases === null
+                      ? 'Sprawdzam najnowszą wersję...'
+                      : 'Plik pojawi się tu wkrótce — najpierw zapisz się do testów obok.'}
+                  </span>
+                </div>
+              )}
+            </div>
 
             {/* Discrete ecosystem companion box: 3D działka (.apk) + Szklany Silnik (Web) */}
             <div className="border-t border-[#2E3340] pt-4 space-y-2.5">
@@ -189,10 +211,17 @@ export function BetaAndDownloadSection() {
                   </p>
                   <p className="text-[11px] text-[#94A3B8] mt-0.5 leading-snug">
                     Pomiar działki z GPS, makieta 3D i wizualizacje ogrodu
-                    {dzialka?.available && (dzialka.sizeMb || dzialkaDatePl)
-                      ? ` · ${[dzialkaDatePl, dzialka.sizeMb ? `${dzialka.sizeMb} MB` : null].filter(Boolean).join(' · ')}`
-                      : ''}
                   </p>
+                  {dzialka?.available && (dzialkaDatePl || dzialka.sizeMb) && (
+                    <p className="text-[11px] font-mono text-[#BAE6FD] mt-1">
+                      {[
+                        dzialkaDatePl ? `Wersja: ${dzialkaDatePl}` : null,
+                        dzialka.sizeMb ? `${dzialka.sizeMb} MB` : null,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </p>
+                  )}
                 </div>
                 {dzialka?.available ? (
                   <a

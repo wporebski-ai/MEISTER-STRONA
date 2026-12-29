@@ -179,6 +179,61 @@ test('parseEcosystemReleasePayload uses asset updated_at and clean /pobierz/*.ap
   assert.equal(parsed.silnikUrl, SZKLANY_SILNIK_WEB_URL);
 });
 
+test('formatReleaseDatePl returns both date and 24h time in Europe/Warsaw', async () => {
+  const { formatReleaseDatePl } = await import('./releaseAndWaitlistApi.ts');
+  const formatted = formatReleaseDatePl('2026-12-29T21:00:38Z');
+  assert.ok(formatted && formatted.includes('29.12.2026'), `Unexpected date: ${formatted}`);
+  assert.ok(formatted && formatted.includes('22:00'), `Missing 24h time: ${formatted}`);
+  assert.equal(formatReleaseDatePl(null), null);
+  assert.equal(formatReleaseDatePl('invalid-date'), null);
+});
+
+test('releases-meta API probes both APKs via HEAD and returns updated_at and size without caching', async () => {
+  const { GET } = await import('../../api/releases-meta.ts');
+  const originalFetch = globalThis.fetch;
+  const methods: string[] = [];
+  globalThis.fetch = (async (url: string | URL | Request, init?: RequestInit) => {
+    const u = String(url);
+    methods.push(init?.method ?? 'GET');
+    if (u.endsWith('/meister.apk')) {
+      return new Response(null, {
+        status: 200,
+        headers: {
+          'last-modified': 'Tue, 29 Dec 2026 21:00:38 GMT',
+          'content-length': '17826908',
+        },
+      });
+    }
+    return new Response(null, {
+      status: 200,
+      headers: {
+        'last-modified': 'Tue, 29 Dec 2026 20:36:24 GMT',
+        'content-length': '9678794',
+      },
+    });
+  }) as typeof fetch;
+  try {
+    const res = await GET();
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get('cache-control'), 'no-store');
+    assert.deepEqual(methods, ['HEAD', 'HEAD']);
+    const data = (await res.json()) as {
+      tag_name: string;
+      assets: Array<{ name: string; updated_at?: string; size?: number }>;
+    };
+    assert.equal(data.tag_name, 'v-latest');
+    assert.equal(data.assets.length, 2);
+    assert.equal(data.assets[0]?.name, 'meister.apk');
+    assert.equal(data.assets[0]?.updated_at, '2026-12-29T21:00:38.000Z');
+    assert.equal(data.assets[0]?.size, 17826908);
+    assert.equal(data.assets[1]?.name, 'dzialka-3d.apk');
+    assert.equal(data.assets[1]?.updated_at, '2026-12-29T20:36:24.000Z');
+    assert.equal(data.assets[1]?.size, 9678794);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test('all 3 optimized hardware trigger illustrations exist and stay lightweight (< 100 KB)', () => {
   const triggersDir = resolve(process.cwd(), 'public', 'assets', 'triggers');
   for (const file of [

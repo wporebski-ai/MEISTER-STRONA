@@ -14,6 +14,7 @@ export function getEnvReleaseRepo(): string {
 
 /** Same-origin Vercel proxy — the Cloud Run URL lives only in server-side MEISTER_API_URL. */
 export const WAITLIST_PROXY_PATH = '/api/beta-waitlist';
+export const RELEASES_META_PROXY_PATH = '/api/releases-meta';
 
 export function buildPermanentApkUrl(repo = getEnvReleaseRepo(), overrideUrl = ''): string {
   const cleanOverride = overrideUrl.trim();
@@ -28,18 +29,25 @@ export function isValidWaitlistEmail(raw: string): boolean {
   return cleaned.length >= 5 && cleaned.length <= 160 && EMAIL_RE.test(cleaned);
 }
 
-export function formatReleaseDatePl(iso: string | null): string | null {
+export function formatReleaseDatePl(
+  iso: string | null,
+  timeZone = 'Europe/Warsaw'
+): string | null {
   if (!iso) return null;
   const parsed = Date.parse(iso);
   if (!Number.isFinite(parsed)) return null;
   try {
     return new Intl.DateTimeFormat('pl-PL', {
       day: '2-digit',
-      month: 'long',
+      month: '2-digit',
       year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+      timeZone,
     }).format(new Date(parsed));
   } catch {
-    return iso.slice(0, 10);
+    return iso.slice(0, 16).replace('T', ', ');
   }
 }
 
@@ -134,32 +142,59 @@ export async function fetchLatestEcosystemReleases(): Promise<EcosystemReleasesI
   const releasePageUrl = `https://github.com/${repo}/releases/latest`;
 
   try {
+    const metaRes = await fetch(RELEASES_META_PROXY_PATH, { cache: 'no-store' });
+    if (metaRes.ok && metaRes.headers.get('content-type')?.includes('application/json')) {
+      const data = (await metaRes.json()) as GitHubReleasePayload;
+      const parsed = parseEcosystemReleasePayload(data, repo, overrideUrl);
+      if (parsed.meister.available || parsed.dzialka.available) {
+        return parsed;
+      }
+    }
+  } catch {
+    // Fall through to GitHub REST API (e.g. local vite dev without serverless api/)
+  }
+
+  try {
     const res = await fetch(`https://api.github.com/repos/${repo}/releases/latest`, {
       headers: { Accept: 'application/vnd.github+json' },
+      cache: 'no-store',
     });
-    if (!res.ok) {
-      return parseEcosystemReleasePayload({}, repo, overrideUrl);
+    if (res.ok) {
+      const data = (await res.json()) as GitHubReleasePayload;
+      const parsed = parseEcosystemReleasePayload(data, repo, overrideUrl);
+      if (parsed.meister.available || parsed.dzialka.available) {
+        return parsed;
+      }
     }
-    const data = (await res.json()) as GitHubReleasePayload;
-    return parseEcosystemReleasePayload(data, repo, overrideUrl);
   } catch {
-    return {
-      meister:
-        overrideUrl && /^https:\/\/[^\s]+$/i.test(overrideUrl)
-          ? {
-              available: true,
-              downloadUrl: overrideUrl,
-              releasePageUrl,
-              versionTag: 'latest',
-              publishedAtIso: null,
-              sizeMb: null,
-              repo,
-            }
-          : buildMissingApkInfo(SAME_ORIGIN_MEISTER_APK_PATH, releasePageUrl, repo),
-      dzialka: buildMissingApkInfo(SAME_ORIGIN_DZIALKA_APK_PATH, releasePageUrl, repo),
-      silnikUrl: SZKLANY_SILNIK_WEB_URL,
-    };
+    // Fall through to safe direct-download fallback below
   }
+
+  const meisterUrl = /^https:\/\/[^\s]+$/i.test(overrideUrl)
+    ? overrideUrl
+    : SAME_ORIGIN_MEISTER_APK_PATH;
+
+  return {
+    meister: {
+      available: true,
+      downloadUrl: meisterUrl,
+      releasePageUrl,
+      versionTag: 'v-latest',
+      publishedAtIso: null,
+      sizeMb: null,
+      repo,
+    },
+    dzialka: {
+      available: true,
+      downloadUrl: SAME_ORIGIN_DZIALKA_APK_PATH,
+      releasePageUrl,
+      versionTag: 'v-latest',
+      publishedAtIso: null,
+      sizeMb: null,
+      repo,
+    },
+    silnikUrl: SZKLANY_SILNIK_WEB_URL,
+  };
 }
 
 export async function fetchLatestApkRelease(): Promise<ApkReleaseInfo> {
